@@ -390,10 +390,10 @@ static void Relayout(void) {
     if (!g_posPending) {   /* keep fully on screen when it grows */
         MONITORINFO mi = { sizeof mi };
         GetMonitorInfoW(MonitorFromWindow(g_wnd, MONITOR_DEFAULTTONEAREST), &mi);
-        if (y + h > mi.rcWork.bottom) y = mi.rcWork.bottom - h;
-        if (x + w > mi.rcWork.right) x = mi.rcWork.right - w;
-        if (y < mi.rcWork.top) y = mi.rcWork.top;
-        if (x < mi.rcWork.left) x = mi.rcWork.left;
+        if (y + h > mi.rcMonitor.bottom) y = mi.rcMonitor.bottom - h;
+        if (x + w > mi.rcMonitor.right) x = mi.rcMonitor.right - w;
+        if (y < mi.rcMonitor.top) y = mi.rcMonitor.top;
+        if (x < mi.rcMonitor.left) x = mi.rcMonitor.left;
     }
     g_inLayout = TRUE;
     SetWindowPos(g_wnd, NULL, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
