@@ -119,6 +119,8 @@ static int g_nent;
 
 enum { ID_TOP = 1, ID_SECS, ID_24, ID_STARTUP, ID_EDIT, ID_EXIT, ID_CITIES, ID_HIDE, ID_UP, ID_DOWN,
        ID_OP100 = 100, ID_OP90, ID_OP80, ID_OP70, ID_OP60 };
+#define WM_APP_SHOW (WM_APP + 1)
+#define WM_APP_RESTORE (WM_APP + 2)
 enum { IDC_SEARCH = 200, IDC_LIST, IDC_HINT };
 
 #define S(x) MulDiv((x), (int)g_dpi, 96)
@@ -881,7 +883,28 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         mm->ptMaxTrackSize.y = S(2 * PAD + Rows() * 200);
         return 0;
     }
+    case WM_SYSCOMMAND:
+        if ((wp & 0xFFF0) == SC_MINIMIZE || (wp & 0xFFF0) == SC_MAXIMIZE) return 0;
+        break;
+    case WM_APP_RESTORE:
+        if (IsIconic(h) || IsZoomed(h)) ShowWindow(h, SW_SHOWNOACTIVATE), ShowWindow(h, SW_RESTORE);
+        return 0;
+    case WM_APP_SHOW: {   /* sent by a second launch: make sure the widget is visible */
+        if (IsIconic(h) || IsZoomed(h)) ShowWindow(h, SW_RESTORE);
+        ShowWindow(h, SW_SHOWNOACTIVATE);
+        RECT r; GetWindowRect(h, &r);
+        if (!OnAMonitor(r.left, r.top)) { g_posPending = FALSE; PlaceInitially(); }
+        Relayout();
+        SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        if (!g_top) SetWindowPos(h, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        SetForegroundWindow(h);
+        return 1;
+    }
     case WM_SIZE:
+        if (wp == SIZE_MINIMIZED || wp == SIZE_MAXIMIZED) {   /* e.g. Win+D / Win+M / Win+Up */
+            PostMessageW(h, WM_APP_RESTORE, 0, 0);
+            return 0;
+        }
         if (!g_inLayout) {   /* user is resizing: derive width + row height, scale text */
             int w = LOWORD(lp), hh = HIWORD(lp);
             g_w96 = MulDiv(w, 96, (int)g_dpi);
@@ -962,8 +985,22 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     (void)prev; (void)cmd; (void)show;
-    HANDLE mtx = CreateMutexW(NULL, TRUE, L"Local\\WorldClockWidget");
-    if (GetLastError() == ERROR_ALREADY_EXISTS) return 0;
+    HANDLE mtx = CreateMutexW(NULL, FALSE, L"Local\\WorldClockWidget");
+    if (GetLastError() == ERROR_ALREADY_EXISTS) {
+        /* Already running: bring that copy back on screen. If it's frozen, replace it. */
+        HWND other = NULL;
+        for (int i = 0; i < 30 && !(other = FindWindowW(L"WorldClockWidget", NULL)); i++) Sleep(100);
+        if (other) {
+            DWORD_PTR res = 0;
+            if (SendMessageTimeoutW(other, WM_APP_SHOW, 0, 0, SMTO_ABORTIFHUNG, 3000, &res) && res == 1)
+                return 0;
+            DWORD pid = 0;
+            GetWindowThreadProcessId(other, &pid);
+            HANDLE p = pid ? OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, pid) : NULL;
+            if (p) { TerminateProcess(p, 1); WaitForSingleObject(p, 3000); CloseHandle(p); }
+        }
+        /* no responsive copy left: carry on and start normally */
+    }
 
     INITCOMMONCONTROLSEX icc = { sizeof icc, ICC_LISTVIEW_CLASSES | ICC_STANDARD_CLASSES };
     InitCommonControlsEx(&icc);
