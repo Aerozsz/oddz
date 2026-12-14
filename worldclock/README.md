@@ -9,6 +9,7 @@ It only wakes up once a minute (once a second if seconds are shown), so CPU use 
 - **Resize:** drag any edge or corner. The grip dots are in the bottom-right corner. The text scales with the window.
 - **Right-click a clock:** Hide it, Move up, Move down.
 - **Right-click anywhere:** Choose cities…, Always on top, Show seconds, 24-hour clock, Opacity, Start with Windows, Open settings file, Exit.
+- **Tray icon:** left-click the clock icon in the notification area to bring the widget back; right-click it for the menu.
 - Times between 20:00 and 07:00 are shown in blue. The line under each city shows the date there and its offset from your local time.
 
 ## Choosing cities

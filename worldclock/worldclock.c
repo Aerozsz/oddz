@@ -121,6 +121,10 @@ enum { ID_TOP = 1, ID_SECS, ID_24, ID_STARTUP, ID_EDIT, ID_EXIT, ID_CITIES, ID_H
        ID_OP100 = 100, ID_OP90, ID_OP80, ID_OP70, ID_OP60 };
 #define WM_APP_SHOW (WM_APP + 1)
 #define WM_APP_RESTORE (WM_APP + 2)
+#define WM_APP_TRAY (WM_APP + 3)
+static UINT g_msgTaskbarCreated;
+static BOOL g_inMenu;
+static NOTIFYICONDATAW g_nid;
 enum { IDC_SEARCH = 200, IDC_LIST, IDC_HINT };
 
 #define S(x) MulDiv((x), (int)g_dpi, 96)
@@ -147,6 +151,7 @@ static const char DEFAULT_INI[] =
     "Opacity=235\r\n";
 
 static void Relayout(void);
+static void UpdateRaiseTimer(void);
 static void FillList(void);
 
 /* ---------- time zones ---------- */
@@ -404,6 +409,7 @@ static void Relayout(void) {
     MakeFonts();
     SetLayeredWindowAttributes(g_wnd, 0, (BYTE)g_alpha, LWA_ALPHA);
     InvalidateRect(g_wnd, NULL, FALSE);
+    UpdateRaiseTimer();
 }
 
 static ULONGLONG Minutes(const SYSTEMTIME *st) {
@@ -759,6 +765,55 @@ static void OpenCities(void) {
 
 /* ---------- widget window ---------- */
 
+/* ---------- staying visible ---------- */
+
+/* Is the widget (partly) over the taskbar, i.e. outside its monitor's work area? */
+static BOOL OverTaskbar(void) {
+    RECT wr; GetWindowRect(g_wnd, &wr);
+    MONITORINFO mi = { sizeof mi };
+    GetMonitorInfoW(MonitorFromWindow(g_wnd, MONITOR_DEFAULTTONEAREST), &mi);
+    return wr.left < mi.rcWork.left || wr.top < mi.rcWork.top ||
+           wr.right > mi.rcWork.right || wr.bottom > mi.rcWork.bottom;
+}
+
+/* Clicking the taskbar raises it above other always-on-top windows, which hid the widget
+ * when it sits over the taskbar. Put it back on top - but never over Start/search/menus. */
+static void Raise(void) {
+    if (!g_top || g_inMenu || !IsWindowVisible(g_wnd)) return;
+    HWND fg = GetForegroundWindow();
+    WCHAR cls[64] = L"";
+    if (fg) GetClassNameW(fg, cls, 64);
+    if (!lstrcmpW(cls, L"Windows.UI.Core.CoreWindow") || !lstrcmpW(cls, L"#32768") ||
+        !lstrcmpW(cls, L"XamlExplorerHostIslandWindow") || !lstrcmpW(cls, L"NotifyIconOverflowWindow") ||
+        !lstrcmpW(cls, L"TopLevelWindowForOverflowXamlIsland"))
+        return;
+    SetWindowPos(g_wnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+}
+
+/* While over the taskbar, re-check once a second (catches hover/peek raises too). */
+static void UpdateRaiseTimer(void) {
+    if (g_top && OverTaskbar()) SetTimer(g_wnd, 3, 1000, NULL);
+    else KillTimer(g_wnd, 3);
+}
+
+static void CALLBACK OnForeground(HWINEVENTHOOK hk, DWORD ev, HWND w, LONG o, LONG c, DWORD t, DWORD ms) {
+    (void)hk; (void)ev; (void)w; (void)o; (void)c; (void)t; (void)ms;
+    if (g_top && g_wnd) SetTimer(g_wnd, 4, 200, NULL);   /* let the shell finish its own z-order change */
+}
+
+static void AddTray(void) {
+    ZeroMemory(&g_nid, sizeof g_nid);
+    g_nid.cbSize = sizeof g_nid;
+    g_nid.hWnd = g_wnd;
+    g_nid.uID = 1;
+    g_nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+    g_nid.uCallbackMessage = WM_APP_TRAY;
+    if (FAILED(LoadIconMetric(GetModuleHandleW(NULL), MAKEINTRESOURCEW(1), LIM_SMALL, &g_nid.hIcon)))
+        g_nid.hIcon = LoadIconW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(1));
+    lstrcpynW(g_nid.szTip, L"World Clock  14 click to show", 128);
+    Shell_NotifyIconW(NIM_ADD, &g_nid);
+}
+
 static void ShowMenu(HWND h, int x, int y, int row) {
     HMENU m = CreatePopupMenu(), op = CreatePopupMenu();
     static const int ops[] = { 255, 230, 205, 180, 155 };
@@ -787,7 +842,10 @@ static void ShowMenu(HWND h, int x, int y, int row) {
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING, ID_EXIT, L"Exit");
     SetForegroundWindow(h);
+    g_inMenu = TRUE;
     int cmd = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, x, y, 0, h, NULL);
+    g_inMenu = FALSE;
+    PostMessageW(h, WM_NULL, 0, 0);
     DestroyMenu(m);
     row = g_menuRow;
     switch (cmd) {
@@ -802,7 +860,8 @@ static void ShowMenu(HWND h, int x, int y, int row) {
     }
     case ID_CITIES: OpenCities(); break;
     case ID_TOP: g_top = !g_top; SaveInt(L"TopMost", g_top);
-        SetWindowPos(h, g_top ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); break;
+        SetWindowPos(h, g_top ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        UpdateRaiseTimer(); break;
     case ID_SECS: g_secs = !g_secs; SaveInt(L"Seconds", g_secs); InvalidateRect(h, NULL, FALSE); Schedule(); break;
     case ID_24: g_24 = !g_24; SaveInt(L"Hour24", g_24); InvalidateRect(h, NULL, FALSE); if (g_dlg) FillList(); break;
     case ID_STARTUP: SetStartup(!StartupEnabled()); break;
@@ -849,7 +908,12 @@ static void RetryPendingPos(void) {
 }
 
 static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg == g_msgTaskbarCreated && msg) { AddTray(); return 0; }   /* Explorer restarted */
     switch (msg) {
+    case WM_APP_TRAY:
+        if (lp == WM_LBUTTONUP) SendMessageW(h, WM_APP_SHOW, 0, 0);
+        else if (lp == WM_RBUTTONUP) { POINT p; GetCursorPos(&p); ShowMenu(h, p.x, p.y, -1); }
+        return 0;
     case WM_NCCALCSIZE:
         if (wp) return 0;   /* whole window is client area (no frame) while still resizable */
         break;
@@ -930,6 +994,7 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_ERASEBKGND: return 1;
     case WM_TIMER: {
+        if (wp == 3 || wp == 4) { if (wp == 4) KillTimer(h, 4); Raise(); return 0; }
         if (wp == 2 && (LONG)(GetTickCount() - g_watchUntil) > 0) KillTimer(h, 2);
         FILETIME ft; IniTime(&ft);
         if (CompareFileTime(&ft, &g_iniTime)) {
@@ -975,7 +1040,8 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_ENDSESSION: return 0;   /* position is saved whenever it changes; nothing to lose */
     case WM_DESTROY:
-        KillTimer(h, 1); KillTimer(h, 2);
+        KillTimer(h, 1); KillTimer(h, 2); KillTimer(h, 3); KillTimer(h, 4);
+        Shell_NotifyIconW(NIM_DELETE, &g_nid);
         if (g_dlg) DestroyWindow(g_dlg);
         PostQuitMessage(0);
         return 0;
@@ -1032,6 +1098,11 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     ShowWindow(g_wnd, SW_SHOWNOACTIVATE);
     UpdateWindow(g_wnd);
     Schedule();
+    g_msgTaskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
+    AddTray();
+    UpdateRaiseTimer();
+    HWINEVENTHOOK hook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, NULL, OnForeground,
+                                         0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
     SetProcessWorkingSetSize(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1);
 
     MSG m;
@@ -1040,6 +1111,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
         TranslateMessage(&m);
         DispatchMessageW(&m);
     }
+    if (hook) UnhookWinEvent(hook);
     if (mtx) CloseHandle(mtx);
     return 0;
 }
