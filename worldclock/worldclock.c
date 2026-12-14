@@ -22,9 +22,9 @@
 #define MAX_CLOCKS 16
 #define PAD (Compact() ? 2 : 6)   /* top/bottom padding, 96-dpi px */
 #define MIN_W 40         /* per column, 96-dpi px */
-#define COMPACT_W 150    /* below this width per clock: one line, no date */
+#define COMPACT_W 190    /* below this width per clock: one line, no date */
 #define MIN_ROW 16
-#define COMPACT_ROW 36   /* below this row height: one line (city + time), no date */
+#define COMPACT_ROW 44   /* below this row height: one line (city + time), no date */
 #define DEF_W 240
 #define DEF_ROW 46
 
@@ -128,6 +128,13 @@ enum { ID_TOP = 1, ID_SECS, ID_24, ID_STARTUP, ID_EDIT, ID_EXIT, ID_CITIES, ID_H
 #define WM_APP_SHOW (WM_APP + 1)
 #define WM_APP_RESTORE (WM_APP + 2)
 #define WM_APP_TRAY (WM_APP + 3)
+#define WM_APP_BUILD (WM_APP + 4)   /* returns this exe's build id; older builds return 0 */
+static LRESULT BuildId(void) {     /* changes with every compile */
+    const char *b = __DATE__ " " __TIME__;
+    DWORD h = 2166136261u;
+    while (*b) h = (h ^ (BYTE)*b++) * 16777619u;
+    return (LRESULT)(h | 1);
+}
 static UINT g_msgTaskbarCreated;
 static BOOL g_inMenu;
 static NOTIFYICONDATAW g_nid;
@@ -387,8 +394,9 @@ static void MakeFonts(void) {
     if (g_fTime) { DeleteObject(g_fTime); DeleteObject(g_fLabel); DeleteObject(g_fSmall); }
     double cell = g_w96 / (double)g_cols;
     if (Compact()) {   /* single line: size text from the row height, capped by the width */
-        double t = g_row96 * 0.58, l = g_row96 * 0.46;
-        if (t > cell * 0.27) t = cell * 0.27;
+        double t = g_row96 * 0.62, l = g_row96 * 0.47;
+        if (t > cell * 0.17) t = cell * 0.17;   /* leave room for the city name */
+        if (t > 30) t = 30;
         if (l > t * 0.85) l = t * 0.85;
         g_fTime = MkFont(t, FW_SEMIBOLD);
         g_fLabel = MkFont(l, FW_SEMIBOLD);
@@ -469,7 +477,7 @@ static void Paint(HDC hdc, RECT rc) {
     HGDIOBJ oldPen = SelectObject(hdc, sep);
     double rowpx = (rc.bottom - 2 * S(PAD)) / (double)Rows();
     double colpx = rc.right / (double)g_cols;
-    int mx = colpx < S(140) ? S(6) : S(14);
+    int mx = Compact() ? S(9) : S(14);
 
     if (g_cols == 2 && g_n > 1) {   /* vertical divider between the two columns */
         int vx = (int)colpx, last = g_n % 2 ? S(PAD) + (int)((Rows() - 1) * rowpx) : rc.bottom - S(PAD);
@@ -1316,6 +1324,7 @@ static void RetryPendingPos(void) {
 static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == g_msgTaskbarCreated && msg) { AddTray(); return 0; }   /* Explorer restarted */
     switch (msg) {
+    case WM_APP_BUILD: return BuildId();
     case WM_APP_TRAY:
         if (lp == WM_LBUTTONUP) SendMessageW(h, WM_APP_SHOW, 0, 0);
         else if (lp == WM_RBUTTONUP) { POINT p; GetCursorPos(&p); ShowMenu(h, p.x, p.y, -1); }
@@ -1326,9 +1335,9 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_NCHITTEST: {
         POINT p = { (short)LOWORD(lp), (short)HIWORD(lp) };
         RECT r; GetWindowRect(h, &r);
-        int hh = r.bottom - r.top, ww = r.right - r.left, mn = hh < ww ? hh : ww;
-        int b = mn < S(60) ? S(3) : S(6), c = mn < S(60) ? S(8) : S(14);
-        BOOL L = p.x < r.left + b, R = p.x >= r.right - b, T = p.y < r.top + b, B = p.y >= r.bottom - b;
+        int hh = r.bottom - r.top;
+        int bx = S(8), by = hh < S(60) ? S(4) : S(6), c = S(12);   /* side edges stay easy to grab */
+        BOOL L = p.x < r.left + bx, R = p.x >= r.right - bx, T = p.y < r.top + by, B = p.y >= r.bottom - by;
         if (p.x >= r.right - c && p.y >= r.bottom - c) return HTBOTTOMRIGHT;
         if (T && L) return HTTOPLEFT;
         if (T && R) return HTTOPRIGHT;
@@ -1475,13 +1484,22 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
         HWND other = NULL;
         for (int i = 0; i < 30 && !(other = FindWindowW(L"WorldClockWidget", NULL)); i++) Sleep(100);
         if (other) {
-            DWORD_PTR res = 0;
-            if (SendMessageTimeoutW(other, WM_APP_SHOW, 0, 0, SMTO_ABORTIFHUNG, 3000, &res) && res == 1)
+            DWORD_PTR res = 0, build = 0;
+            BOOL alive = SendMessageTimeoutW(other, WM_APP_BUILD, 0, 0, SMTO_ABORTIFHUNG, 3000, &build);
+            /* same version: just bring it back on screen */
+            if (alive && build == (DWORD_PTR)BuildId() &&
+                SendMessageTimeoutW(other, WM_APP_SHOW, 0, 0, SMTO_ABORTIFHUNG, 3000, &res) && res == 1)
                 return 0;
+            /* different (e.g. older) version, or frozen: close it and take over */
             DWORD pid = 0;
             GetWindowThreadProcessId(other, &pid);
             HANDLE p = pid ? OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, pid) : NULL;
-            if (p) { TerminateProcess(p, 1); WaitForSingleObject(p, 3000); CloseHandle(p); }
+            if (alive) PostMessageW(other, WM_CLOSE, 0, 0);
+            if (p) {
+                if (!alive || WaitForSingleObject(p, 3000) != WAIT_OBJECT_0) TerminateProcess(p, 1);
+                WaitForSingleObject(p, 3000);
+                CloseHandle(p);
+            }
         }
         /* no responsive copy left: carry on and start normally */
     }
