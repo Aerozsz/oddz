@@ -95,7 +95,8 @@ static WCHAR g_ini[MAX_PATH], g_exe[MAX_PATH];
 static FILETIME g_iniTime;
 static BOOL g_top = TRUE, g_secs = FALSE, g_24 = TRUE;
 static int g_alpha = 235;
-static int g_w96 = DEF_W, g_row96 = DEF_ROW;   /* size in 96-dpi units */
+static int g_w96 = DEF_W, g_row96 = DEF_ROW;   /* size in 96-dpi units (whole widget width, one row) */
+static int g_cols = 1;                          /* clocks side by side: 1 or 2 */
 static UINT g_dpi = 96;
 static HFONT g_fTime, g_fLabel, g_fSmall;
 static HWND g_wnd;
@@ -117,7 +118,7 @@ typedef struct { WCHAR label[64]; WCHAR tz[128]; } Entry;
 static Entry *g_ent;
 static int g_nent;
 
-enum { ID_TOP = 1, ID_SECS, ID_24, ID_STARTUP, ID_EDIT, ID_EXIT, ID_CITIES, ID_HIDE, ID_UP, ID_DOWN,
+enum { ID_TOP = 1, ID_SECS, ID_24, ID_STARTUP, ID_EDIT, ID_EXIT, ID_CITIES, ID_HIDE, ID_UP, ID_DOWN, ID_COL1, ID_COL2,
        ID_OP100 = 100, ID_OP90, ID_OP80, ID_OP70, ID_OP60 };
 #define WM_APP_SHOW (WM_APP + 1)
 #define WM_APP_RESTORE (WM_APP + 2)
@@ -250,8 +251,9 @@ static void LoadConfig(void) {
     if (g_alpha > 255) g_alpha = 255;
     g_w96   = IniInt(L"Width", DEF_W);
     g_row96 = IniInt(L"RowHeight", DEF_ROW);
+    g_cols  = IniInt(L"Columns", 1) == 2 ? 2 : 1;
     if (g_w96 < 150) g_w96 = 150;
-    if (g_w96 > 2000) g_w96 = 2000;
+    if (g_w96 > 4000) g_w96 = 4000;
     if (g_row96 < 28) g_row96 = 28;
     if (g_row96 > 200) g_row96 = 200;
 
@@ -367,7 +369,7 @@ static void RemoveClock(int i) {
 
 /* ---------- widget layout / drawing ---------- */
 
-static int Rows(void) { return g_n ? g_n : 1; }
+static int Rows(void) { int n = g_n ? g_n : 1; return (n + g_cols - 1) / g_cols; }
 
 static HFONT MkFont(double px, int weight) {
     int h = (int)(px * g_dpi / 96.0 + 0.5);
@@ -378,12 +380,12 @@ static HFONT MkFont(double px, int weight) {
 
 static void MakeFonts(void) {
     if (g_fTime) { DeleteObject(g_fTime); DeleteObject(g_fLabel); DeleteObject(g_fSmall); }
-    double k = g_row96 / (double)DEF_ROW, kw = g_w96 / 200.0;
+    double k = g_row96 / (double)DEF_ROW, kw = g_w96 / (200.0 * g_cols);
     if (kw < k) k = kw;
     if (k < 0.6) k = 0.6;
     g_fTime = MkFont(24 * k, FW_SEMIBOLD);
     g_fLabel = MkFont(15 * k, FW_SEMIBOLD);
-    g_fSmall = MkFont(12 * k, FW_NORMAL);
+    g_fSmall = MkFont(12.5 * k, FW_NORMAL);
 }
 
 static void ApplyShape(int w, int h) {
@@ -450,21 +452,29 @@ static void Paint(HDC hdc, RECT rc) {
     HPEN sep = CreatePen(PS_SOLID, 1, RGB(42, 45, 53));
     HGDIOBJ oldPen = SelectObject(hdc, sep);
     double rowpx = (rc.bottom - 2 * S(PAD)) / (double)Rows();
+    double colpx = rc.right / (double)g_cols;
     int mx = S(14);
+
+    if (g_cols == 2 && g_n > 1) {   /* vertical divider between the two columns */
+        int vx = (int)colpx, last = g_n % 2 ? S(PAD) + (int)((Rows() - 1) * rowpx) : rc.bottom - S(PAD);
+        MoveToEx(hdc, vx, S(PAD) + S(6), NULL); LineTo(hdc, vx, last - S(6) > S(PAD) + S(6) ? last - S(6) : last);
+    }
 
     if (!g_n) {
         RECT r = rc;
         SelectObject(hdc, g_fSmall);
-        SetTextColor(hdc, RGB(128, 134, 148));
+        SetTextColor(hdc, RGB(170, 177, 192));
         DrawTextW(hdc, L"No cities \x2014 right-click \x203A Choose cities\x2026", -1, &r,
                   DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
     }
 
     for (int i = 0; i < g_n; i++) {
         Clock *c = &g_clk[i];
-        int top = S(PAD) + (int)(i * rowpx), bot = S(PAD) + (int)((i + 1) * rowpx);
-        RECT row = { mx, top, rc.right - mx, bot };
-        if (i) { MoveToEx(hdc, S(12), top, NULL); LineTo(hdc, rc.right - S(12), top); }
+        int ri = i / g_cols, ci = i % g_cols;
+        int top = S(PAD) + (int)(ri * rowpx), bot = S(PAD) + (int)((ri + 1) * rowpx);
+        int cl = (int)(ci * colpx), cr = (int)((ci + 1) * colpx);
+        RECT row = { cl + mx, top, cr - mx, bot };
+        if (ri) { MoveToEx(hdc, cl + S(12), top, NULL); LineTo(hdc, cr - S(12), top); }
 
         SYSTEMTIME t = loc;
         if (!c->local && c->ok) SystemTimeToTzSpecificLocalTimeEx(&c->dtz, &utc, &t);
@@ -494,21 +504,10 @@ static void Paint(HDC hdc, RECT rc) {
 
         r = row; r.right = textRight; r.top = top + (int)(rowpx * 0.54);
         SelectObject(hdc, g_fSmall);
-        SetTextColor(hdc, c->ok ? RGB(128, 134, 148) : RGB(230, 110, 100));
+        SetTextColor(hdc, c->ok ? RGB(170, 177, 192) : RGB(230, 110, 100));
         DrawTextW(hdc, sub, -1, &r, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
     }
 
-    /* resize grip hint, bottom-right */
-    HBRUSH dot = CreateSolidBrush(RGB(70, 74, 86));
-    int d = S(2) > 1 ? S(2) : 2, g = S(4);
-    for (int yy = 0; yy < 3; yy++)
-        for (int xx = 0; xx < 3 - yy; xx++) {
-            int px = rc.right - S(7) - xx * g - d, py = rc.bottom - S(7) - yy * g - d;
-            if (xx + yy < 2) continue;
-            RECT dr = { px, py, px + d, py + d };
-            FillRect(hdc, &dr, dot);
-        }
-    DeleteObject(dot);
     SelectObject(hdc, oldPen); DeleteObject(sep);
 }
 
@@ -518,11 +517,14 @@ static void Schedule(void) {
     SetTimer(g_wnd, 1, ms + 20, NULL);
 }
 
-static int RowAt(int y) {
+static int ClockAt(int x, int y) {
     RECT rc; GetClientRect(g_wnd, &rc);
     double rowpx = (rc.bottom - 2 * S(PAD)) / (double)Rows();
-    int r = (int)((y - S(PAD)) / rowpx);
-    return (g_n && y >= S(PAD) && r >= 0 && r < g_n) ? r : -1;
+    int r = (int)((y - S(PAD)) / rowpx), c = x * g_cols / (rc.right ? rc.right : 1);
+    if (c < 0) c = 0;
+    if (c >= g_cols) c = g_cols - 1;
+    int i = r * g_cols + c;
+    return (g_n && y >= S(PAD) && r >= 0 && i < g_n) ? i : -1;
 }
 
 /* ---------- cities dialog ---------- */
@@ -826,8 +828,8 @@ static void ShowMenu(HWND h, int x, int y, int row) {
     if (row >= 0) {
         WCHAR b[96]; swprintf(b, 96, L"Hide \x201C%ls\x201D", g_clk[row].label);
         AppendMenuW(m, MF_STRING, ID_HIDE, b);
-        AppendMenuW(m, MF_STRING | (row == 0 ? MF_GRAYED : 0), ID_UP, L"Move up");
-        AppendMenuW(m, MF_STRING | (row == g_n - 1 ? MF_GRAYED : 0), ID_DOWN, L"Move down");
+        AppendMenuW(m, MF_STRING | (row == 0 ? MF_GRAYED : 0), ID_UP, g_cols == 2 ? L"Move left" : L"Move up");
+        AppendMenuW(m, MF_STRING | (row == g_n - 1 ? MF_GRAYED : 0), ID_DOWN, g_cols == 2 ? L"Move right" : L"Move down");
         AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     }
     AppendMenuW(m, MF_STRING, ID_CITIES, L"Choose cities\x2026");
@@ -835,6 +837,10 @@ static void ShowMenu(HWND h, int x, int y, int row) {
     AppendMenuW(m, MF_STRING | (g_top ? MF_CHECKED : 0), ID_TOP, L"Always on top");
     AppendMenuW(m, MF_STRING | (g_secs ? MF_CHECKED : 0), ID_SECS, L"Show seconds");
     AppendMenuW(m, MF_STRING | (g_24 ? MF_CHECKED : 0), ID_24, L"24-hour clock");
+    HMENU lay = CreatePopupMenu();
+    AppendMenuW(lay, MF_STRING | (g_cols == 1 ? MF_CHECKED : 0), ID_COL1, L"1 clock per row");
+    AppendMenuW(lay, MF_STRING | (g_cols == 2 ? MF_CHECKED : 0), ID_COL2, L"2 clocks side by side");
+    AppendMenuW(m, MF_POPUP, (UINT_PTR)lay, L"Layout");
     AppendMenuW(m, MF_POPUP, (UINT_PTR)op, L"Opacity");
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING | (StartupEnabled() ? MF_CHECKED : 0), ID_STARTUP, L"Start with Windows");
@@ -859,6 +865,18 @@ static void ShowMenu(HWND h, int x, int y, int row) {
         break;
     }
     case ID_CITIES: OpenCities(); break;
+    case ID_COL1: case ID_COL2: {
+        int nc = cmd == ID_COL2 ? 2 : 1;
+        if (nc != g_cols) {   /* keep each clock the same size: widen/narrow the widget */
+            g_w96 = g_w96 * nc / g_cols;
+            if (g_w96 < 150) g_w96 = 150;
+            g_cols = nc;
+            SaveInt(L"Columns", g_cols);
+            Relayout();
+            SavePos(); SaveSize();
+        }
+        break;
+    }
     case ID_TOP: g_top = !g_top; SaveInt(L"TopMost", g_top);
         SetWindowPos(h, g_top ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         UpdateRaiseTimer(); break;
@@ -935,14 +953,14 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_NCRBUTTONUP: {   /* right-click on the resize border still opens the menu */
         POINT p = { (short)LOWORD(lp), (short)HIWORD(lp) }, cp = p;
         ScreenToClient(h, &cp);
-        ShowMenu(h, p.x, p.y, RowAt(cp.y));
+        ShowMenu(h, p.x, p.y, ClockAt(cp.x, cp.y));
         return 0;
     }
     case WM_NCACTIVATE: return TRUE;
     case WM_NCPAINT: return 0;
     case WM_GETMINMAXINFO: {
         MINMAXINFO *mm = (MINMAXINFO *)lp;
-        mm->ptMinTrackSize.x = S(150);
+        mm->ptMinTrackSize.x = S(150 * g_cols);
         mm->ptMinTrackSize.y = S(2 * PAD + Rows() * 28);
         mm->ptMaxTrackSize.y = S(2 * PAD + Rows() * 200);
         return 0;
@@ -1024,7 +1042,7 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_RBUTTONUP: {
         POINT p = { (short)LOWORD(lp), (short)HIWORD(lp) };
-        int row = RowAt(p.y);
+        int row = ClockAt(p.x, p.y);
         ClientToScreen(h, &p);
         ShowMenu(h, p.x, p.y, row);
         return 0;
