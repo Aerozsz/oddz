@@ -21,7 +21,8 @@
 
 #define MAX_CLOCKS 16
 #define PAD (Compact() ? 2 : 6)   /* top/bottom padding, 96-dpi px */
-#define MIN_W 70         /* per column, 96-dpi px */
+#define MIN_W 40         /* per column, 96-dpi px */
+#define COMPACT_W 150    /* below this width per clock: one line, no date */
 #define MIN_ROW 16
 #define COMPACT_ROW 36   /* below this row height: one line (city + time), no date */
 #define DEF_W 240
@@ -100,7 +101,7 @@ static BOOL g_top = TRUE, g_secs = FALSE, g_24 = TRUE;
 static int g_alpha = 235;
 static int g_w96 = DEF_W, g_row96 = DEF_ROW;   /* size in 96-dpi units (whole widget width, one row) */
 static int g_cols = 1;                          /* clocks side by side: 1 or 2 */
-static BOOL Compact(void) { return g_row96 < COMPACT_ROW; }
+static BOOL Compact(void) { return g_row96 < COMPACT_ROW || g_w96 < COMPACT_W * g_cols; }
 static UINT g_dpi = 96;
 static HFONT g_fTime, g_fLabel, g_fSmall;
 static HWND g_wnd;
@@ -1325,8 +1326,8 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_NCHITTEST: {
         POINT p = { (short)LOWORD(lp), (short)HIWORD(lp) };
         RECT r; GetWindowRect(h, &r);
-        int hh = r.bottom - r.top;
-        int b = hh < S(40) ? S(3) : S(6), c = hh < S(40) ? S(8) : S(14);
+        int hh = r.bottom - r.top, ww = r.right - r.left, mn = hh < ww ? hh : ww;
+        int b = mn < S(60) ? S(3) : S(6), c = mn < S(60) ? S(8) : S(14);
         BOOL L = p.x < r.left + b, R = p.x >= r.right - b, T = p.y < r.top + b, B = p.y >= r.bottom - b;
         if (p.x >= r.right - c && p.y >= r.bottom - c) return HTBOTTOMRIGHT;
         if (T && L) return HTTOPLEFT;
