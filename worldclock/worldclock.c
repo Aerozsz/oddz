@@ -103,7 +103,7 @@ static int g_w96 = DEF_W, g_row96 = DEF_ROW;   /* size in 96-dpi units (whole wi
 static int g_cols = 1;                          /* clocks side by side: 1 or 2 */
 static BOOL Compact(void) { return g_row96 < COMPACT_ROW || g_w96 < COMPACT_W * g_cols; }
 static UINT g_dpi = 96;
-static HFONT g_fTime, g_fLabel, g_fSmall;
+static HFONT g_fTime, g_fLabel, g_fSmall, g_fStkTime, g_fStkLabel;   /* Stk = city stacked over time */
 static HWND g_wnd;
 static BOOL g_inLayout;
 static DWORD g_watchUntil;
@@ -391,16 +391,25 @@ static HFONT MkFont(double px, int weight) {
 }
 
 static void MakeFonts(void) {
-    if (g_fTime) { DeleteObject(g_fTime); DeleteObject(g_fLabel); DeleteObject(g_fSmall); }
+    HFONT *all[] = { &g_fTime, &g_fLabel, &g_fSmall, &g_fStkTime, &g_fStkLabel };
+    for (int i = 0; i < 5; i++) if (*all[i]) { DeleteObject(*all[i]); *all[i] = NULL; }
     double cell = g_w96 / (double)g_cols;
-    if (Compact()) {   /* single line: size text from the row height, capped by the width */
-        double t = g_row96 * 0.62, l = g_row96 * 0.47;
-        if (t > cell * 0.17) t = cell * 0.17;   /* leave room for the city name */
+    if (Compact()) {
+        /* one line "City  12:34": text from the row height, capped by the width */
+        double t = g_row96 * 0.60, l = g_row96 * 0.46;
+        if (t > cell * 0.19) t = cell * 0.19;
         if (t > 30) t = 30;
         if (l > t * 0.85) l = t * 0.85;
         g_fTime = MkFont(t, FW_SEMIBOLD);
         g_fLabel = MkFont(l, FW_SEMIBOLD);
         g_fSmall = MkFont(l, FW_NORMAL);
+        /* stacked "City" over "12:34", used when one line doesn't fit */
+        double st = g_row96 * 0.47, sl = g_row96 * 0.32;
+        if (st > cell * 0.22) st = cell * 0.22;
+        if (sl > st * 0.78) sl = st * 0.78;
+        if (sl < 9) sl = 9;
+        g_fStkTime = MkFont(st, FW_SEMIBOLD);
+        g_fStkLabel = MkFont(sl, FW_NORMAL);
         return;
     }
     double k = g_row96 / (double)DEF_ROW, kw = cell / 200.0;
@@ -514,21 +523,64 @@ static void Paint(HDC hdc, RECT rc) {
         }
         BOOL night = c->ok && (t.wHour < 7 || t.wHour >= 20);
 
+        COLORREF timeCol = night ? RGB(120, 150, 215) : RGB(255, 255, 255);
+        RECT r;
+        SIZE ts, ls;
+        int len = (int)wcslen(time), llen = (int)wcslen(c->label);
+
+        if (Compact()) {
+            int rw = row.right - row.left, rh = bot - top;
+            SelectObject(hdc, g_fTime);  GetTextExtentPoint32W(hdc, time, len, &ts);
+            SelectObject(hdc, g_fLabel); GetTextExtentPoint32W(hdc, c->label, llen, &ls);
+            if (ls.cx + S(8) + ts.cx <= rw) {          /* 1) City  12:34 on one line */
+                SetTextColor(hdc, RGB(236, 238, 242));
+                r = row; r.right = row.right - ts.cx - S(8);
+                DrawTextW(hdc, c->label, -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+                SelectObject(hdc, g_fTime);
+                SetTextColor(hdc, timeCol);
+                r = row;
+                DrawTextW(hdc, time, -1, &r, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+            } else if (rh >= S(24)) {                  /* 2) City stacked over 12:34, centred */
+                TEXTMETRICW tl, tt;
+                SelectObject(hdc, g_fStkLabel); GetTextMetricsW(hdc, &tl);
+                SelectObject(hdc, g_fStkTime);  GetTextMetricsW(hdc, &tt);
+                int lh = tl.tmAscent + tl.tmDescent / 2;                 /* tight line pairing */
+                int th = tt.tmHeight - tt.tmInternalLeading;
+                int y0 = top + (rh - lh - th) / 2 - tl.tmInternalLeading / 2;
+                RECT lr = { row.left - S(4), y0, row.right + S(4), y0 + tl.tmHeight };
+                SelectObject(hdc, g_fStkLabel);
+                SetTextColor(hdc, RGB(206, 210, 220));
+                DrawTextW(hdc, c->label, -1, &lr, DT_CENTER | DT_TOP | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+                int ty = y0 + tl.tmInternalLeading / 2 + lh - tt.tmInternalLeading;
+                RECT tr = { row.left - S(4), ty, row.right + S(4), ty + tt.tmHeight };
+                SelectObject(hdc, g_fStkTime);
+                SetTextColor(hdc, timeCol);
+                DrawTextW(hdc, time, -1, &tr, DT_CENTER | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
+            } else {                                   /* 3) too small for two lines */
+                SelectObject(hdc, g_fTime);
+                SetTextColor(hdc, timeCol);
+                r = row;
+                DrawTextW(hdc, time, -1, &r, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+                r = row; r.right = row.right - ts.cx - S(6);
+                if (r.right - r.left >= S(18)) {
+                    SelectObject(hdc, g_fLabel);
+                    SetTextColor(hdc, RGB(236, 238, 242));
+                    DrawTextW(hdc, c->label, -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+                }
+            }
+            continue;
+        }
+
         SelectObject(hdc, g_fTime);
-        SIZE ts; GetTextExtentPoint32W(hdc, time, (int)wcslen(time), &ts);
-        SetTextColor(hdc, night ? RGB(120, 150, 215) : RGB(255, 255, 255));
-        RECT r = row;
+        GetTextExtentPoint32W(hdc, time, len, &ts);
+        SetTextColor(hdc, timeCol);
+        r = row;
         DrawTextW(hdc, time, -1, &r, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
         int textRight = row.right - ts.cx - S(6);
         if (textRight - row.left < S(18)) continue;   /* too narrow: time only */
         SelectObject(hdc, g_fLabel);
         SetTextColor(hdc, RGB(236, 238, 242));
-        if (Compact()) {
-            r = row; r.right = textRight;
-            DrawTextW(hdc, c->label, -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
-            continue;
-        }
         r = row; r.right = textRight; r.top = top + (int)(rowpx * 0.13);
         DrawTextW(hdc, c->label, -1, &r, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
 
