@@ -540,7 +540,7 @@ static void Paint(HDC hdc, RECT rc) {
                 SetTextColor(hdc, timeCol);
                 r = row;
                 DrawTextW(hdc, time, -1, &r, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-            } else if (rh >= S(24)) {                  /* 2) City stacked over 12:34, centred */
+            } else if (rh >= S(22)) {                  /* 2) City stacked over 12:34, centred */
                 TEXTMETRICW tl, tt;
                 SelectObject(hdc, g_fStkLabel); GetTextMetricsW(hdc, &tl);
                 SelectObject(hdc, g_fStkTime);  GetTextMetricsW(hdc, &tt);
@@ -1294,6 +1294,8 @@ static void ShowMenu(HWND h, int x, int y, int row) {
     AppendMenuW(m, MF_STRING, ID_EDIT, L"Open settings file");
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING, ID_EXIT, L"Exit");
+    AppendMenuW(m, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(m, MF_STRING | MF_GRAYED, 0, L"Version " TEXT(__DATE__) L" " TEXT(__TIME__));
     SetForegroundWindow(h);
     g_inMenu = TRUE;
     int cmd = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, x, y, 0, h, NULL);
