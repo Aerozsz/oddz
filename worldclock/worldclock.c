@@ -20,7 +20,10 @@
 #include <limits.h>
 
 #define MAX_CLOCKS 16
-#define PAD 6            /* top/bottom padding, 96-dpi px */
+#define PAD (Compact() ? 2 : 6)   /* top/bottom padding, 96-dpi px */
+#define MIN_W 70         /* per column, 96-dpi px */
+#define MIN_ROW 16
+#define COMPACT_ROW 36   /* below this row height: one line (city + time), no date */
 #define DEF_W 240
 #define DEF_ROW 46
 
@@ -97,6 +100,7 @@ static BOOL g_top = TRUE, g_secs = FALSE, g_24 = TRUE;
 static int g_alpha = 235;
 static int g_w96 = DEF_W, g_row96 = DEF_ROW;   /* size in 96-dpi units (whole widget width, one row) */
 static int g_cols = 1;                          /* clocks side by side: 1 or 2 */
+static BOOL Compact(void) { return g_row96 < COMPACT_ROW; }
 static UINT g_dpi = 96;
 static HFONT g_fTime, g_fLabel, g_fSmall;
 static HWND g_wnd;
@@ -252,9 +256,9 @@ static void LoadConfig(void) {
     g_w96   = IniInt(L"Width", DEF_W);
     g_row96 = IniInt(L"RowHeight", DEF_ROW);
     g_cols  = IniInt(L"Columns", 1) == 2 ? 2 : 1;
-    if (g_w96 < 150) g_w96 = 150;
+    if (g_w96 < MIN_W) g_w96 = MIN_W;
     if (g_w96 > 4000) g_w96 = 4000;
-    if (g_row96 < 28) g_row96 = 28;
+    if (g_row96 < MIN_ROW) g_row96 = MIN_ROW;
     if (g_row96 > 200) g_row96 = 200;
 
     BOOL had = g_tz != NULL;
@@ -380,16 +384,27 @@ static HFONT MkFont(double px, int weight) {
 
 static void MakeFonts(void) {
     if (g_fTime) { DeleteObject(g_fTime); DeleteObject(g_fLabel); DeleteObject(g_fSmall); }
-    double k = g_row96 / (double)DEF_ROW, kw = g_w96 / (200.0 * g_cols);
+    double cell = g_w96 / (double)g_cols;
+    if (Compact()) {   /* single line: size text from the row height, capped by the width */
+        double t = g_row96 * 0.58, l = g_row96 * 0.46;
+        if (t > cell * 0.27) t = cell * 0.27;
+        if (l > t * 0.85) l = t * 0.85;
+        g_fTime = MkFont(t, FW_SEMIBOLD);
+        g_fLabel = MkFont(l, FW_SEMIBOLD);
+        g_fSmall = MkFont(l, FW_NORMAL);
+        return;
+    }
+    double k = g_row96 / (double)DEF_ROW, kw = cell / 200.0;
     if (kw < k) k = kw;
-    if (k < 0.6) k = 0.6;
+    if (k < 0.35) k = 0.35;
     g_fTime = MkFont(24 * k, FW_SEMIBOLD);
     g_fLabel = MkFont(15 * k, FW_SEMIBOLD);
     g_fSmall = MkFont(12.5 * k, FW_NORMAL);
 }
 
 static void ApplyShape(int w, int h) {
-    SetWindowRgn(g_wnd, CreateRoundRectRgn(0, 0, w + 1, h + 1, S(14), S(14)), TRUE);
+    int rad = S(14) < h / 2 ? S(14) : h / 2;
+    SetWindowRgn(g_wnd, CreateRoundRectRgn(0, 0, w + 1, h + 1, rad, rad), TRUE);
 }
 
 static void Relayout(void) {
@@ -453,7 +468,7 @@ static void Paint(HDC hdc, RECT rc) {
     HGDIOBJ oldPen = SelectObject(hdc, sep);
     double rowpx = (rc.bottom - 2 * S(PAD)) / (double)Rows();
     double colpx = rc.right / (double)g_cols;
-    int mx = S(14);
+    int mx = colpx < S(140) ? S(6) : S(14);
 
     if (g_cols == 2 && g_n > 1) {   /* vertical divider between the two columns */
         int vx = (int)colpx, last = g_n % 2 ? S(PAD) + (int)((Rows() - 1) * rowpx) : rc.bottom - S(PAD);
@@ -496,10 +511,16 @@ static void Paint(HDC hdc, RECT rc) {
         RECT r = row;
         DrawTextW(hdc, time, -1, &r, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
-        int textRight = row.right - ts.cx - S(8);
-        r = row; r.right = textRight; r.top = top + (int)(rowpx * 0.13);
+        int textRight = row.right - ts.cx - S(6);
+        if (textRight - row.left < S(18)) continue;   /* too narrow: time only */
         SelectObject(hdc, g_fLabel);
         SetTextColor(hdc, RGB(236, 238, 242));
+        if (Compact()) {
+            r = row; r.right = textRight;
+            DrawTextW(hdc, c->label, -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+            continue;
+        }
+        r = row; r.right = textRight; r.top = top + (int)(rowpx * 0.13);
         DrawTextW(hdc, c->label, -1, &r, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
 
         r = row; r.right = textRight; r.top = top + (int)(rowpx * 0.54);
@@ -1235,7 +1256,7 @@ static void ShowMenu(HWND h, int x, int y, int row) {
         int nc = cmd == ID_COL2 ? 2 : 1;
         if (nc != g_cols) {   /* keep each clock the same size: widen/narrow the widget */
             g_w96 = g_w96 * nc / g_cols;
-            if (g_w96 < 150) g_w96 = 150;
+            if (g_w96 < MIN_W) g_w96 = MIN_W;
             g_cols = nc;
             SaveInt(L"Columns", g_cols);
             Relayout();
@@ -1304,7 +1325,8 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_NCHITTEST: {
         POINT p = { (short)LOWORD(lp), (short)HIWORD(lp) };
         RECT r; GetWindowRect(h, &r);
-        int b = S(7), c = S(16);
+        int hh = r.bottom - r.top;
+        int b = hh < S(40) ? S(3) : S(6), c = hh < S(40) ? S(8) : S(14);
         BOOL L = p.x < r.left + b, R = p.x >= r.right - b, T = p.y < r.top + b, B = p.y >= r.bottom - b;
         if (p.x >= r.right - c && p.y >= r.bottom - c) return HTBOTTOMRIGHT;
         if (T && L) return HTTOPLEFT;
@@ -1326,8 +1348,8 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_NCPAINT: return 0;
     case WM_GETMINMAXINFO: {
         MINMAXINFO *mm = (MINMAXINFO *)lp;
-        mm->ptMinTrackSize.x = S(150 * g_cols);
-        mm->ptMinTrackSize.y = S(2 * PAD + Rows() * 28);
+        mm->ptMinTrackSize.x = S(MIN_W * g_cols);
+        mm->ptMinTrackSize.y = S(2 * 2 + Rows() * MIN_ROW);
         mm->ptMaxTrackSize.y = S(2 * PAD + Rows() * 200);
         return 0;
     }
@@ -1356,9 +1378,9 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         if (!g_inLayout) {   /* user is resizing: derive width + row height, scale text */
             int w = LOWORD(lp), hh = HIWORD(lp);
             g_w96 = MulDiv(w, 96, (int)g_dpi);
-            if (g_w96 < 150) g_w96 = 150;
+            if (g_w96 < MIN_W) g_w96 = MIN_W;
             g_row96 = (MulDiv(hh, 96, (int)g_dpi) - 2 * PAD) / Rows();
-            if (g_row96 < 28) g_row96 = 28;
+            if (g_row96 < MIN_ROW) g_row96 = MIN_ROW;
             MakeFonts();
             ApplyShape(w, hh);
         }
