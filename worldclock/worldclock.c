@@ -164,6 +164,7 @@ static const char DEFAULT_INI[] =
     "Opacity=235\r\n";
 
 static void Relayout(void);
+static BOOL OverTaskbar(void);
 static void UpdateRaiseTimer(void);
 static void FillList(void);
 
@@ -420,8 +421,106 @@ static void MakeFonts(void) {
     g_fSmall = MkFont(12.5 * k, FW_NORMAL);
 }
 
+/* ---------- look: own dark style, or blend into the taskbar when sitting on it ---------- */
+
+#define DEFAULT_BG RGB(22, 24, 29)
+static COLORREF g_bg = DEFAULT_BG;
+static BOOL g_onBar;   /* over the taskbar: opaque, square, taskbar-coloured */
+
+typedef struct { COLORREF text, label2, sub, time, night, sep; } Palette;
+
+static int Lum(COLORREF c) { return (GetRValue(c) * 299 + GetGValue(c) * 587 + GetBValue(c) * 114) / 1000; }
+
+static COLORREF Mix(COLORREF a, COLORREF b, int pct) {
+    return RGB(GetRValue(a) + (GetRValue(b) - GetRValue(a)) * pct / 100,
+               GetGValue(a) + (GetGValue(b) - GetGValue(a)) * pct / 100,
+               GetBValue(a) + (GetBValue(b) - GetBValue(a)) * pct / 100);
+}
+
+static Palette Pal(void) {
+    Palette p;
+    if (Lum(g_bg) > 140) {   /* light taskbar */
+        p.text = RGB(24, 24, 28); p.label2 = RGB(50, 52, 60); p.sub = RGB(80, 84, 96);
+        p.time = RGB(0, 0, 0); p.night = RGB(30, 70, 165);
+        p.sep = Mix(g_bg, RGB(0, 0, 0), 14);
+    } else {
+        p.text = RGB(236, 238, 242); p.label2 = RGB(206, 210, 220); p.sub = RGB(170, 177, 192);
+        p.time = RGB(255, 255, 255); p.night = RGB(120, 150, 215);
+        p.sep = g_onBar ? Mix(g_bg, RGB(255, 255, 255), 14) : RGB(42, 45, 53);
+    }
+    return p;
+}
+
+/* The taskbar (main or secondary) the widget overlaps, if any. */
+static BOOL TaskbarUnder(RECT *tr) {
+    RECT wr, x; GetWindowRect(g_wnd, &wr);
+    HWND tb = FindWindowW(L"Shell_TrayWnd", NULL);
+    if (tb && GetWindowRect(tb, tr) && IntersectRect(&x, tr, &wr)) return TRUE;
+    for (HWND s = NULL; (s = FindWindowExW(NULL, s, L"Shell_SecondaryTrayWnd", NULL)); )
+        if (GetWindowRect(s, tr) && IntersectRect(&x, tr, &wr)) return TRUE;
+    return FALSE;
+}
+
+/* Read the taskbar colour from the screen beside the widget: sample along its edge,
+ * skip the widget itself, and take the most common colour (ignores icons/highlights). */
+static BOOL SampleTaskbar(COLORREF *out) {
+    RECT tr, wr;
+    if (!TaskbarUnder(&tr)) return FALSE;
+    GetWindowRect(g_wnd, &wr);
+    BOOL horiz = tr.right - tr.left >= tr.bottom - tr.top;
+    COLORREF c[48]; int n = 0;
+    HDC dc = GetDC(NULL);
+    for (int i = 0; i < 48; i++) {
+        int px, py;
+        if (horiz) {
+            px = tr.left + (int)((tr.right - tr.left) * (i + 0.5) / 48);
+            py = tr.top + (i % 2 ? 3 : (tr.bottom - tr.top) / 2);
+            if (px >= wr.left - 6 && px < wr.right + 6) continue;
+        } else {
+            py = tr.top + (int)((tr.bottom - tr.top) * (i + 0.5) / 48);
+            px = tr.left + (i % 2 ? 3 : (tr.right - tr.left) / 2);
+            if (py >= wr.top - 6 && py < wr.bottom + 6) continue;
+        }
+        COLORREF v = GetPixel(dc, px, py);
+        if (v != CLR_INVALID) c[n++] = v;
+    }
+    ReleaseDC(NULL, dc);
+    if (n < 4) return FALSE;
+    int best = -1, bestCount = 0;
+    for (int i = 0; i < n; i++) {
+        int cnt = 0;
+        for (int j = 0; j < n; j++)
+            if (abs(GetRValue(c[i]) - GetRValue(c[j])) <= 6 && abs(GetGValue(c[i]) - GetGValue(c[j])) <= 6 &&
+                abs(GetBValue(c[i]) - GetBValue(c[j])) <= 6) cnt++;
+        if (cnt > bestCount) { bestCount = cnt; best = i; }
+    }
+    int r = 0, g = 0, b = 0, k = 0;
+    for (int j = 0; j < n; j++)
+        if (abs(GetRValue(c[best]) - GetRValue(c[j])) <= 6 && abs(GetGValue(c[best]) - GetGValue(c[j])) <= 6 &&
+            abs(GetBValue(c[best]) - GetBValue(c[j])) <= 6) { r += GetRValue(c[j]); g += GetGValue(c[j]); b += GetBValue(c[j]); k++; }
+    *out = RGB(r / k, g / k, b / k);
+    return TRUE;
+}
+
+static void ApplyShape(int w, int h);
+
+/* Re-evaluate where we are and update colour/opacity/corners. */
+static void UpdateLook(void) {
+    COLORREF bg = DEFAULT_BG;
+    BOOL on = OverTaskbar() && SampleTaskbar(&bg);
+    if (!on) bg = DEFAULT_BG;
+    BOOL changed = on != g_onBar || bg != g_bg;
+    g_onBar = on; g_bg = bg;
+    SetLayeredWindowAttributes(g_wnd, 0, (BYTE)(g_onBar ? 255 : g_alpha), LWA_ALPHA);
+    if (changed) {
+        RECT r; GetWindowRect(g_wnd, &r);
+        ApplyShape(r.right - r.left, r.bottom - r.top);
+        InvalidateRect(g_wnd, NULL, FALSE);
+    }
+}
+
 static void ApplyShape(int w, int h) {
-    int rad = S(14) < h / 2 ? S(14) : h / 2;
+    int rad = g_onBar ? 0 : (S(14) < h / 2 ? S(14) : h / 2);
     SetWindowRgn(g_wnd, CreateRoundRectRgn(0, 0, w + 1, h + 1, rad, rad), TRUE);
 }
 
@@ -442,8 +541,8 @@ static void Relayout(void) {
     g_inLayout = FALSE;
     ApplyShape(w, h);
     MakeFonts();
-    SetLayeredWindowAttributes(g_wnd, 0, (BYTE)g_alpha, LWA_ALPHA);
     InvalidateRect(g_wnd, NULL, FALSE);
+    UpdateLook();
     UpdateRaiseTimer();
 }
 
@@ -473,7 +572,8 @@ static void FormatOffset(LONGLONG diff, WCHAR *out, int n) {   /* "+5h", "-3:30h
 }
 
 static void Paint(HDC hdc, RECT rc) {
-    HBRUSH bg = CreateSolidBrush(RGB(22, 24, 29));
+    Palette pal = Pal();
+    HBRUSH bg = CreateSolidBrush(g_bg);
     FillRect(hdc, &rc, bg); DeleteObject(bg);
     SetBkMode(hdc, TRANSPARENT);
 
@@ -482,7 +582,7 @@ static void Paint(HDC hdc, RECT rc) {
     SystemTimeToTzSpecificLocalTime(NULL, &utc, &loc);
     LONGLONG locMin = (LONGLONG)Minutes(&loc);
 
-    HPEN sep = CreatePen(PS_SOLID, 1, RGB(42, 45, 53));
+    HPEN sep = CreatePen(PS_SOLID, 1, pal.sep);
     HGDIOBJ oldPen = SelectObject(hdc, sep);
     double rowpx = (rc.bottom - 2 * S(PAD)) / (double)Rows();
     double colpx = rc.right / (double)g_cols;
@@ -496,7 +596,7 @@ static void Paint(HDC hdc, RECT rc) {
     if (!g_n) {
         RECT r = rc;
         SelectObject(hdc, g_fSmall);
-        SetTextColor(hdc, RGB(170, 177, 192));
+        SetTextColor(hdc, pal.sub);
         DrawTextW(hdc, L"No cities \x2014 right-click \x203A Choose cities\x2026", -1, &r,
                   DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
     }
@@ -523,7 +623,7 @@ static void Paint(HDC hdc, RECT rc) {
         }
         BOOL night = c->ok && (t.wHour < 7 || t.wHour >= 20);
 
-        COLORREF timeCol = night ? RGB(120, 150, 215) : RGB(255, 255, 255);
+        COLORREF timeCol = night ? pal.night : pal.time;
         RECT r;
         SIZE ts, ls;
         int len = (int)wcslen(time), llen = (int)wcslen(c->label);
@@ -533,7 +633,7 @@ static void Paint(HDC hdc, RECT rc) {
             SelectObject(hdc, g_fTime);  GetTextExtentPoint32W(hdc, time, len, &ts);
             SelectObject(hdc, g_fLabel); GetTextExtentPoint32W(hdc, c->label, llen, &ls);
             if (ls.cx + S(8) + ts.cx <= rw) {          /* 1) City  12:34 on one line */
-                SetTextColor(hdc, RGB(236, 238, 242));
+                SetTextColor(hdc, pal.text);
                 r = row; r.right = row.right - ts.cx - S(8);
                 DrawTextW(hdc, c->label, -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
                 SelectObject(hdc, g_fTime);
@@ -549,7 +649,7 @@ static void Paint(HDC hdc, RECT rc) {
                 int y0 = top + (rh - lh - th) / 2 - tl.tmInternalLeading / 2;
                 RECT lr = { row.left - S(4), y0, row.right + S(4), y0 + tl.tmHeight };
                 SelectObject(hdc, g_fStkLabel);
-                SetTextColor(hdc, RGB(206, 210, 220));
+                SetTextColor(hdc, pal.label2);
                 DrawTextW(hdc, c->label, -1, &lr, DT_CENTER | DT_TOP | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
                 int ty = y0 + tl.tmInternalLeading / 2 + lh - tt.tmInternalLeading;
                 RECT tr = { row.left - S(4), ty, row.right + S(4), ty + tt.tmHeight };
@@ -564,7 +664,7 @@ static void Paint(HDC hdc, RECT rc) {
                 r = row; r.right = row.right - ts.cx - S(6);
                 if (r.right - r.left >= S(18)) {
                     SelectObject(hdc, g_fLabel);
-                    SetTextColor(hdc, RGB(236, 238, 242));
+                    SetTextColor(hdc, pal.text);
                     DrawTextW(hdc, c->label, -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
                 }
             }
@@ -580,13 +680,13 @@ static void Paint(HDC hdc, RECT rc) {
         int textRight = row.right - ts.cx - S(6);
         if (textRight - row.left < S(18)) continue;   /* too narrow: time only */
         SelectObject(hdc, g_fLabel);
-        SetTextColor(hdc, RGB(236, 238, 242));
+        SetTextColor(hdc, pal.text);
         r = row; r.right = textRight; r.top = top + (int)(rowpx * 0.13);
         DrawTextW(hdc, c->label, -1, &r, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
 
         r = row; r.right = textRight; r.top = top + (int)(rowpx * 0.54);
         SelectObject(hdc, g_fSmall);
-        SetTextColor(hdc, c->ok ? RGB(170, 177, 192) : RGB(230, 110, 100));
+        SetTextColor(hdc, c->ok ? pal.sub : RGB(230, 110, 100));
         DrawTextW(hdc, sub, -1, &r, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
     }
 
@@ -1342,7 +1442,7 @@ static void ShowMenu(HWND h, int x, int y, int row) {
     default:
         if (cmd >= ID_OP100 && cmd <= ID_OP60) {
             g_alpha = ops[cmd - ID_OP100]; SaveInt(L"Opacity", g_alpha);
-            SetLayeredWindowAttributes(h, 0, (BYTE)g_alpha, LWA_ALPHA);
+            UpdateLook();
         }
     }
 }
@@ -1464,6 +1564,7 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_ERASEBKGND: return 1;
     case WM_TIMER: {
+        if (wp == 5) { KillTimer(h, 5); UpdateLook(); return 0; }
         if (wp == 3 || wp == 4) { if (wp == 4) KillTimer(h, 4); Raise(); return 0; }
         if (wp == 2 && (LONG)(GetTickCount() - g_watchUntil) > 0) KillTimer(h, 2);
         FILETIME ft; IniTime(&ft);
@@ -1472,15 +1573,22 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             SetWindowPos(h, g_top ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             if (g_dlg) FillList();
         }
-        if (wp == 1) { RetryPendingPos(); InvalidateRect(h, NULL, FALSE); Schedule(); }
+        if (wp == 1) { RetryPendingPos(); UpdateLook(); InvalidateRect(h, NULL, FALSE); Schedule(); }
         return 0;
     }
     case WM_DISPLAYCHANGE:
         RetryPendingPos();
         InvalidateRect(h, NULL, FALSE);
         break;
+    case WM_DWMCOLORIZATIONCOLORCHANGED:
+    case WM_THEMECHANGED:
+    case WM_SYSCOLORCHANGE:
+        SetTimer(h, 5, 700, NULL);   /* let the taskbar repaint first, then re-sample */
+        break;
     case WM_TIMECHANGE:
     case WM_SETTINGCHANGE:
+        SetTimer(h, 5, 700, NULL);
+        /* fall through */
     case WM_POWERBROADCAST:
         InvalidateRect(h, NULL, FALSE); Schedule(); break;
     case WM_LBUTTONDOWN: {   /* drag = move; a plain click does nothing, so double-clicks get through */
@@ -1519,7 +1627,7 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_ENDSESSION: return 0;   /* position is saved whenever it changes; nothing to lose */
     case WM_DESTROY:
-        KillTimer(h, 1); KillTimer(h, 2); KillTimer(h, 3); KillTimer(h, 4);
+        KillTimer(h, 1); KillTimer(h, 2); KillTimer(h, 3); KillTimer(h, 4); KillTimer(h, 5);
         if (g_hotkey) UnregisterHotKey(h, 1);
         if (g_qs) DestroyWindow(g_qs);
         Shell_NotifyIconW(NIM_DELETE, &g_nid);
