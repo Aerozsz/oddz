@@ -13,6 +13,13 @@ It only wakes up once a minute (once a second if seconds are shown), so CPU use 
 - **Tray icon:** left-click the clock icon in the notification area to bring the widget back; right-click it for the menu.
 - Times between 20:00 and 07:00 are shown in blue. The line under each city shows the date there and its offset from your local time.
 
+## Quick lookup
+Double-click the widget, press **Ctrl+Alt+T** anywhere, or pick **Look up a time…** from the menu.
+Type a city, country, time zone or offset (`Tokyo`, `Brazil`, `+5:30`, `utc-3`). Matching places show their live time,
+date and offset from your time. Times use Windows' own time zone rules, so daylight saving is accounted for.
+Esc or clicking elsewhere closes it. Enter (or double-clicking a result) adds that place to the widget, if you want to.
+Nothing opens on hover.
+
 ## Choosing cities
 **Choose cities…** opens a searchable list of about 100 cities. Tick or untick a city and the widget updates right away (up to 16 clocks).
 You can click anywhere on a row to toggle it.

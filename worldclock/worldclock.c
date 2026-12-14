@@ -31,61 +31,61 @@ typedef struct {
     DYNAMIC_TIME_ZONE_INFORMATION dtz;
 } Clock;
 
-typedef struct { const WCHAR *label, *tz; } City;
+typedef struct { const WCHAR *label, *tz, *country; } City;
 
 /* Windows time zone IDs (see `tzutil /l`). Empty tz = this PC's local time. */
 static const City CATALOG[] = {
-    {L"Local", L""},
-    {L"Abu Dhabi", L"Arabian Standard Time"}, {L"Adelaide", L"Cen. Australia Standard Time"},
-    {L"Amsterdam", L"W. Europe Standard Time"}, {L"Anchorage", L"Alaskan Standard Time"},
-    {L"Athens", L"GTB Standard Time"}, {L"Auckland", L"New Zealand Standard Time"},
-    {L"Baku", L"Azerbaijan Standard Time"}, {L"Bangkok", L"SE Asia Standard Time"},
-    {L"Barcelona", L"Romance Standard Time"}, {L"Beijing", L"China Standard Time"},
-    {L"Berlin", L"W. Europe Standard Time"}, {L"Bogota", L"SA Pacific Standard Time"},
-    {L"Boston", L"Eastern Standard Time"}, {L"Brisbane", L"E. Australia Standard Time"},
-    {L"Brussels", L"Romance Standard Time"}, {L"Bucharest", L"GTB Standard Time"},
-    {L"Budapest", L"Central Europe Standard Time"}, {L"Buenos Aires", L"Argentina Standard Time"},
-    {L"Cairo", L"Egypt Standard Time"}, {L"Calgary", L"Mountain Standard Time"},
-    {L"Cape Town", L"South Africa Standard Time"}, {L"Caracas", L"Venezuela Standard Time"},
-    {L"Casablanca", L"Morocco Standard Time"}, {L"Chicago", L"Central Standard Time"},
-    {L"Copenhagen", L"Romance Standard Time"}, {L"Dakar", L"Greenwich Standard Time"},
-    {L"Dallas", L"Central Standard Time"}, {L"Darwin", L"AUS Central Standard Time"},
-    {L"Denver", L"Mountain Standard Time"}, {L"Dhaka", L"Bangladesh Standard Time"},
-    {L"Doha", L"Arab Standard Time"}, {L"Dubai", L"Arabian Standard Time"},
-    {L"Dublin", L"GMT Standard Time"}, {L"Fiji", L"Fiji Standard Time"},
-    {L"Geneva", L"W. Europe Standard Time"}, {L"Guam", L"West Pacific Standard Time"},
-    {L"Halifax", L"Atlantic Standard Time"}, {L"Helsinki", L"FLE Standard Time"},
-    {L"Ho Chi Minh City", L"SE Asia Standard Time"}, {L"Hong Kong", L"China Standard Time"},
-    {L"Honolulu", L"Hawaiian Standard Time"}, {L"Houston", L"Central Standard Time"},
-    {L"Istanbul", L"Turkey Standard Time"}, {L"Jakarta", L"SE Asia Standard Time"},
-    {L"Jerusalem", L"Israel Standard Time"}, {L"Johannesburg", L"South Africa Standard Time"},
-    {L"Kabul", L"Afghanistan Standard Time"}, {L"Karachi", L"Pakistan Standard Time"},
-    {L"Kathmandu", L"Nepal Standard Time"}, {L"Kuala Lumpur", L"Singapore Standard Time"},
-    {L"Kyiv", L"FLE Standard Time"}, {L"Lagos", L"W. Central Africa Standard Time"},
-    {L"Lima", L"SA Pacific Standard Time"}, {L"Lisbon", L"GMT Standard Time"},
-    {L"London", L"GMT Standard Time"}, {L"Los Angeles", L"Pacific Standard Time"},
-    {L"Madrid", L"Romance Standard Time"}, {L"Manila", L"Singapore Standard Time"},
-    {L"Melbourne", L"AUS Eastern Standard Time"}, {L"Mexico City", L"Central Standard Time (Mexico)"},
-    {L"Miami", L"Eastern Standard Time"}, {L"Milan", L"W. Europe Standard Time"},
-    {L"Montreal", L"Eastern Standard Time"}, {L"Moscow", L"Russian Standard Time"},
-    {L"Mumbai", L"India Standard Time"}, {L"Nairobi", L"E. Africa Standard Time"},
-    {L"New Delhi", L"India Standard Time"}, {L"New York", L"Eastern Standard Time"},
-    {L"Noumea", L"Central Pacific Standard Time"}, {L"Oslo", L"W. Europe Standard Time"},
-    {L"Paris", L"Romance Standard Time"}, {L"Perth", L"W. Australia Standard Time"},
-    {L"Phoenix", L"US Mountain Standard Time"}, {L"Prague", L"Central Europe Standard Time"},
-    {L"Reykjavik", L"Greenwich Standard Time"}, {L"Rio de Janeiro", L"E. South America Standard Time"},
-    {L"Riyadh", L"Arab Standard Time"}, {L"Rome", L"W. Europe Standard Time"},
-    {L"San Francisco", L"Pacific Standard Time"}, {L"Santiago", L"Pacific SA Standard Time"},
-    {L"Sao Paulo", L"E. South America Standard Time"}, {L"Seattle", L"Pacific Standard Time"},
-    {L"Seoul", L"Korea Standard Time"}, {L"Shanghai", L"China Standard Time"},
-    {L"Singapore", L"Singapore Standard Time"}, {L"St. John's", L"Newfoundland Standard Time"},
-    {L"Stockholm", L"W. Europe Standard Time"}, {L"Sydney", L"AUS Eastern Standard Time"},
-    {L"Taipei", L"Taipei Standard Time"}, {L"Tashkent", L"West Asia Standard Time"},
-    {L"Tehran", L"Iran Standard Time"}, {L"Tokyo", L"Tokyo Standard Time"},
-    {L"Toronto", L"Eastern Standard Time"}, {L"UTC", L"UTC"},
-    {L"Vancouver", L"Pacific Standard Time"}, {L"Vienna", L"W. Europe Standard Time"},
-    {L"Warsaw", L"Central European Standard Time"}, {L"Washington DC", L"Eastern Standard Time"},
-    {L"Yangon", L"Myanmar Standard Time"}, {L"Zurich", L"W. Europe Standard Time"},
+    {L"Local", L"", L"this PC here"},
+    {L"Abu Dhabi", L"Arabian Standard Time", L"United Arab Emirates UAE"}, {L"Adelaide", L"Cen. Australia Standard Time", L"Australia"},
+    {L"Amsterdam", L"W. Europe Standard Time", L"Netherlands Holland"}, {L"Anchorage", L"Alaskan Standard Time", L"USA United States Alaska"},
+    {L"Athens", L"GTB Standard Time", L"Greece"}, {L"Auckland", L"New Zealand Standard Time", L"New Zealand"},
+    {L"Baku", L"Azerbaijan Standard Time", L"Azerbaijan"}, {L"Bangkok", L"SE Asia Standard Time", L"Thailand"},
+    {L"Barcelona", L"Romance Standard Time", L"Spain"}, {L"Beijing", L"China Standard Time", L"China"},
+    {L"Berlin", L"W. Europe Standard Time", L"Germany"}, {L"Bogota", L"SA Pacific Standard Time", L"Colombia"},
+    {L"Boston", L"Eastern Standard Time", L"USA United States"}, {L"Brisbane", L"E. Australia Standard Time", L"Australia"},
+    {L"Brussels", L"Romance Standard Time", L"Belgium"}, {L"Bucharest", L"GTB Standard Time", L"Romania"},
+    {L"Budapest", L"Central Europe Standard Time", L"Hungary"}, {L"Buenos Aires", L"Argentina Standard Time", L"Argentina"},
+    {L"Cairo", L"Egypt Standard Time", L"Egypt"}, {L"Calgary", L"Mountain Standard Time", L"Canada"},
+    {L"Cape Town", L"South Africa Standard Time", L"South Africa"}, {L"Caracas", L"Venezuela Standard Time", L"Venezuela"},
+    {L"Casablanca", L"Morocco Standard Time", L"Morocco"}, {L"Chicago", L"Central Standard Time", L"USA United States"},
+    {L"Copenhagen", L"Romance Standard Time", L"Denmark"}, {L"Dakar", L"Greenwich Standard Time", L"Senegal"},
+    {L"Dallas", L"Central Standard Time", L"USA United States Texas"}, {L"Darwin", L"AUS Central Standard Time", L"Australia"},
+    {L"Denver", L"Mountain Standard Time", L"USA United States"}, {L"Dhaka", L"Bangladesh Standard Time", L"Bangladesh"},
+    {L"Doha", L"Arab Standard Time", L"Qatar"}, {L"Dubai", L"Arabian Standard Time", L"United Arab Emirates UAE"},
+    {L"Dublin", L"GMT Standard Time", L"Ireland"}, {L"Fiji", L"Fiji Standard Time", L"Fiji"},
+    {L"Geneva", L"W. Europe Standard Time", L"Switzerland"}, {L"Guam", L"West Pacific Standard Time", L"Guam"},
+    {L"Halifax", L"Atlantic Standard Time", L"Canada"}, {L"Helsinki", L"FLE Standard Time", L"Finland"},
+    {L"Ho Chi Minh City", L"SE Asia Standard Time", L"Vietnam Saigon"}, {L"Hong Kong", L"China Standard Time", L"China Hong Kong"},
+    {L"Honolulu", L"Hawaiian Standard Time", L"USA United States Hawaii"}, {L"Houston", L"Central Standard Time", L"USA United States Texas"},
+    {L"Istanbul", L"Turkey Standard Time", L"Turkey"}, {L"Jakarta", L"SE Asia Standard Time", L"Indonesia"},
+    {L"Jerusalem", L"Israel Standard Time", L"Israel"}, {L"Johannesburg", L"South Africa Standard Time", L"South Africa"},
+    {L"Kabul", L"Afghanistan Standard Time", L"Afghanistan"}, {L"Karachi", L"Pakistan Standard Time", L"Pakistan"},
+    {L"Kathmandu", L"Nepal Standard Time", L"Nepal"}, {L"Kuala Lumpur", L"Singapore Standard Time", L"Malaysia"},
+    {L"Kyiv", L"FLE Standard Time", L"Ukraine Kiev"}, {L"Lagos", L"W. Central Africa Standard Time", L"Nigeria"},
+    {L"Lima", L"SA Pacific Standard Time", L"Peru"}, {L"Lisbon", L"GMT Standard Time", L"Portugal"},
+    {L"London", L"GMT Standard Time", L"United Kingdom UK England Britain"}, {L"Los Angeles", L"Pacific Standard Time", L"USA United States California"},
+    {L"Madrid", L"Romance Standard Time", L"Spain"}, {L"Manila", L"Singapore Standard Time", L"Philippines"},
+    {L"Melbourne", L"AUS Eastern Standard Time", L"Australia"}, {L"Mexico City", L"Central Standard Time (Mexico)", L"Mexico"},
+    {L"Miami", L"Eastern Standard Time", L"USA United States Florida"}, {L"Milan", L"W. Europe Standard Time", L"Italy"},
+    {L"Montreal", L"Eastern Standard Time", L"Canada Quebec"}, {L"Moscow", L"Russian Standard Time", L"Russia"},
+    {L"Mumbai", L"India Standard Time", L"India"}, {L"Nairobi", L"E. Africa Standard Time", L"Kenya"},
+    {L"New Delhi", L"India Standard Time", L"India"}, {L"New York", L"Eastern Standard Time", L"USA United States"},
+    {L"Noumea", L"Central Pacific Standard Time", L"New Caledonia"}, {L"Oslo", L"W. Europe Standard Time", L"Norway"},
+    {L"Paris", L"Romance Standard Time", L"France"}, {L"Perth", L"W. Australia Standard Time", L"Australia"},
+    {L"Phoenix", L"US Mountain Standard Time", L"USA United States Arizona"}, {L"Prague", L"Central Europe Standard Time", L"Czech Republic Czechia"},
+    {L"Reykjavik", L"Greenwich Standard Time", L"Iceland"}, {L"Rio de Janeiro", L"E. South America Standard Time", L"Brazil"},
+    {L"Riyadh", L"Arab Standard Time", L"Saudi Arabia"}, {L"Rome", L"W. Europe Standard Time", L"Italy"},
+    {L"San Francisco", L"Pacific Standard Time", L"USA United States California"}, {L"Santiago", L"Pacific SA Standard Time", L"Chile"},
+    {L"Sao Paulo", L"E. South America Standard Time", L"Brazil"}, {L"Seattle", L"Pacific Standard Time", L"USA United States"},
+    {L"Seoul", L"Korea Standard Time", L"South Korea"}, {L"Shanghai", L"China Standard Time", L"China"},
+    {L"Singapore", L"Singapore Standard Time", L"Singapore"}, {L"St. John's", L"Newfoundland Standard Time", L"Canada Newfoundland"},
+    {L"Stockholm", L"W. Europe Standard Time", L"Sweden"}, {L"Sydney", L"AUS Eastern Standard Time", L"Australia"},
+    {L"Taipei", L"Taipei Standard Time", L"Taiwan"}, {L"Tashkent", L"West Asia Standard Time", L"Uzbekistan"},
+    {L"Tehran", L"Iran Standard Time", L"Iran"}, {L"Tokyo", L"Tokyo Standard Time", L"Japan"},
+    {L"Toronto", L"Eastern Standard Time", L"Canada"}, {L"UTC", L"UTC", L"GMT Greenwich Coordinated Universal"},
+    {L"Vancouver", L"Pacific Standard Time", L"Canada"}, {L"Vienna", L"W. Europe Standard Time", L"Austria"},
+    {L"Warsaw", L"Central European Standard Time", L"Poland"}, {L"Washington DC", L"Eastern Standard Time", L"USA United States"},
+    {L"Yangon", L"Myanmar Standard Time", L"Myanmar Burma"}, {L"Zurich", L"W. Europe Standard Time", L"Switzerland"},
 };
 #define NCAT ((int)(sizeof CATALOG / sizeof CATALOG[0]))
 
@@ -118,7 +118,7 @@ typedef struct { WCHAR label[64]; WCHAR tz[128]; } Entry;
 static Entry *g_ent;
 static int g_nent;
 
-enum { ID_TOP = 1, ID_SECS, ID_24, ID_STARTUP, ID_EDIT, ID_EXIT, ID_CITIES, ID_HIDE, ID_UP, ID_DOWN, ID_COL1, ID_COL2,
+enum { ID_TOP = 1, ID_SECS, ID_24, ID_STARTUP, ID_EDIT, ID_EXIT, ID_CITIES, ID_HIDE, ID_UP, ID_DOWN, ID_COL1, ID_COL2, ID_LOOKUP,
        ID_OP100 = 100, ID_OP90, ID_OP80, ID_OP70, ID_OP60 };
 #define WM_APP_SHOW (WM_APP + 1)
 #define WM_APP_RESTORE (WM_APP + 2)
@@ -556,6 +556,12 @@ static void BuildEntries(void) {
     qsort(g_ent, g_nent, sizeof(Entry), CmpEntry);
 }
 
+static const WCHAR *EntryCountry(const Entry *e) {
+    for (int i = 0; i < NCAT; i++)
+        if (!lstrcmpiW(CATALOG[i].label, e->label) && !lstrcmpiW(CATALOG[i].tz, e->tz)) return CATALOG[i].country;
+    return L"";
+}
+
 static void UpdateHint(void) {
     WCHAR b[160];
     swprintf(b, 160, L"%d of %d shown.  Tip: right-click a clock on the widget to hide or reorder it.",
@@ -578,7 +584,7 @@ static void FillList(void) {
     for (int i = 0; i < g_nent; i++) {
         Entry *e = &g_ent[i];
         const WCHAR *shown = e->tz[0] ? e->label : L"Local (this PC)";
-        if (q[0] && !StrStrIW(shown, q) && !StrStrIW(e->tz, q)) continue;
+        if (q[0] && !StrStrIW(shown, q) && !StrStrIW(e->tz, q) && !StrStrIW(EntryCountry(e), q)) continue;
 
         WCHAR now[64], tm[32], off[24];
         SYSTEMTIME t = loc;
@@ -765,6 +771,364 @@ static void OpenCities(void) {
     SetFocus(g_search);
 }
 
+/* ---------- quick time lookup (double-click the widget, Ctrl+Alt+T, or menu) ---------- */
+
+typedef struct { WCHAR disp[160]; DYNAMIC_TIME_ZONE_INFORMATION d; } Zone;
+typedef struct { WCHAR label[96]; WCHAR zone[160]; WCHAR key[128]; const DYNAMIC_TIME_ZONE_INFORMATION *d; } Hit;
+#define QS_MAX 6
+
+static HWND g_qs, g_qsEdit;
+static HFONT g_qsEditFont, g_qsTime, g_qsLabel, g_qsSmall, g_qsIcon;
+static HBRUSH g_qsFieldBr;
+static Zone *g_zones;
+static int g_nz;
+static Hit g_hits[QS_MAX];
+static int g_nhits, g_sel;
+static BOOL g_hotkey;
+
+#define QS_FIELD_TOP 10
+#define QS_FIELD_H 34
+#define QS_LIST_TOP 54
+#define QS_ROW_H 46
+#define QS_FOOT_H 28
+static const COLORREF QS_BG = RGB(22, 24, 29), QS_FIELD = RGB(36, 39, 46), QS_SEL = RGB(42, 46, 56);
+
+static void QsLoadZones(void) {
+    DYNAMIC_TIME_ZONE_INFORMATION d;
+    int cap = 160;
+    g_zones = HeapAlloc(GetProcessHeap(), 0, cap * sizeof(Zone));
+    g_nz = 0;
+    for (DWORD i = 0; g_zones && EnumDynamicTimeZoneInformation(i, &d) == ERROR_SUCCESS; i++) {
+        if (g_nz == cap) {
+            void *p = HeapReAlloc(GetProcessHeap(), 0, g_zones, (cap *= 2) * sizeof(Zone));
+            if (!p) break;
+            g_zones = p;
+        }
+        Zone *z = &g_zones[g_nz++];
+        z->d = d;
+        WCHAR path[256];
+        swprintf(path, 256, L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Time Zones\\%ls", d.TimeZoneKeyName);
+        DWORD cb = sizeof z->disp;
+        if (RegGetValueW(HKEY_LOCAL_MACHINE, path, L"Display", RRF_RT_REG_SZ, NULL, z->disp, &cb) != ERROR_SUCCESS)
+            lstrcpynW(z->disp, d.TimeZoneKeyName, 160);
+    }
+}
+
+static const Zone *QsZone(const WCHAR *key) {
+    for (int i = 0; i < g_nz; i++)
+        if (!_wcsicmp(g_zones[i].d.TimeZoneKeyName, key)) return &g_zones[i];
+    return NULL;
+}
+
+static BOOL QsHasKey(const WCHAR *key) {
+    for (int i = 0; i < g_nhits; i++) if (!_wcsicmp(g_hits[i].key, key)) return TRUE;
+    return FALSE;
+}
+
+static void QsAdd(const WCHAR *label, const WCHAR *key) {
+    if (g_nhits >= QS_MAX) return;
+    for (int i = 0; i < g_nhits; i++)
+        if (!_wcsicmp(g_hits[i].label, label) && !_wcsicmp(g_hits[i].key, key)) return;
+    Hit *h = &g_hits[g_nhits];
+    const Zone *z = key[0] ? QsZone(key) : NULL;
+    if (key[0] && !z) return;
+    lstrcpynW(h->label, label, 96);
+    lstrcpynW(h->key, key, 128);
+    lstrcpynW(h->zone, z ? z->disp : L"This PC", 160);
+    h->d = z ? &z->d : NULL;
+    g_nhits++;
+}
+
+/* "+5:30", "utc-3", "GMT+10" -> "(UTC+05:30)" as written in Windows zone names */
+static BOOL QsOffsetQuery(const WCHAR *q, WCHAR *out) {
+    const WCHAR *p = q;
+    if (!_wcsnicmp(p, L"utc", 3) || !_wcsnicmp(p, L"gmt", 3)) p += 3;
+    while (*p == L' ') p++;
+    if (*p != L'+' && *p != L'-') return FALSE;
+    WCHAR sign = *p++;
+    if (!iswdigit(*p)) return FALSE;
+    int h = 0, m = 0;
+    while (iswdigit(*p)) h = h * 10 + (*p++ - L'0');
+    if (*p == L':' || *p == L'.' || *p == L'h') p++;
+    while (iswdigit(*p)) m = m * 10 + (*p++ - L'0');
+    if (*p || h > 14 || m > 59) return FALSE;
+    swprintf(out, 16, L"(UTC%lc%02d:%02d)", sign, h, m);
+    return TRUE;
+}
+
+static void QsSearch(void) {
+    WCHAR q[80]; GetWindowTextW(g_qsEdit, q, 80); Trim(q);
+    g_nhits = 0; g_sel = 0;
+    if (!q[0]) return;
+    WCHAR off[16];
+    if (QsOffsetQuery(q, off)) {
+        for (int i = 0; i < g_nz && g_nhits < QS_MAX; i++)
+            if (StrStrIW(g_zones[i].disp, off)) {
+                const WCHAR *l = wcschr(g_zones[i].disp, L')');
+                QsAdd(l ? l + 1 + (l[1] == L' ') : g_zones[i].disp, g_zones[i].d.TimeZoneKeyName);
+            }
+        return;
+    }
+    int n = (int)wcslen(q);
+    for (int pass = 0; pass < 2; pass++)          /* cities: prefix matches first, then anywhere */
+        for (int i = 0; i < NCAT; i++) {
+            BOOL pre = !StrCmpNIW(CATALOG[i].label, q, n);
+            BOOL any = pre || StrStrIW(CATALOG[i].label, q) || StrStrIW(CATALOG[i].country, q);
+            if (pass == 0 ? pre : (!pre && any)) QsAdd(CATALOG[i].label, CATALOG[i].tz);
+        }
+    for (int i = 0; i < g_nz && g_nhits < QS_MAX; i++) {   /* then any Windows time zone */
+        Zone *z = &g_zones[i];
+        if (QsHasKey(z->d.TimeZoneKeyName)) continue;
+        if (StrStrIW(z->disp, q) || StrStrIW(z->d.TimeZoneKeyName, q)) {
+            const WCHAR *l = wcschr(z->disp, L')');
+            QsAdd(l ? l + 1 + (l[1] == L' ') : z->disp, z->d.TimeZoneKeyName);
+        }
+    }
+}
+
+static int QsHeight(void) {
+    return S(QS_LIST_TOP) + (g_nhits ? g_nhits : 1) * S(QS_ROW_H) + S(QS_FOOT_H);
+}
+
+static void QsPlace(void) {
+    RECT wr; GetWindowRect(g_wnd, &wr);
+    MONITORINFO mi = { sizeof mi };
+    GetMonitorInfoW(MonitorFromWindow(g_wnd, MONITOR_DEFAULTTONEAREST), &mi);
+    int w = wr.right - wr.left;
+    if (w < S(340)) w = S(340);
+    if (w > S(440)) w = S(440);
+    int h = QsHeight(), gap = S(6), full = S(QS_LIST_TOP) + QS_MAX * S(QS_ROW_H) + S(QS_FOOT_H);
+    int x = wr.left;
+    if (x + w > mi.rcMonitor.right) x = mi.rcMonitor.right - w;
+    if (x < mi.rcMonitor.left) x = mi.rcMonitor.left;
+    int y;
+    /* open downward if the full-size list fits below, otherwise grow upward from above the widget */
+    if (wr.bottom + gap + full <= mi.rcMonitor.bottom) y = wr.bottom + gap;
+    else y = wr.top - gap - h;
+    if (y < mi.rcMonitor.top) y = mi.rcMonitor.top;
+    SetWindowPos(g_qs, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE);
+    SetWindowRgn(g_qs, CreateRoundRectRgn(0, 0, w + 1, h + 1, S(14), S(14)), TRUE);
+    MoveWindow(g_qsEdit, S(10) + S(36), S(QS_FIELD_TOP) + (S(QS_FIELD_H) - S(20)) / 2, w - S(20) - S(46), S(20), TRUE);
+}
+
+static void QsPin(void) {
+    if (g_sel < 0 || g_sel >= g_nhits) return;
+    Hit *h = &g_hits[g_sel];
+    WCHAR label[64];
+    lstrcpynW(label, h->label, 64);
+    WCHAR *comma = wcschr(label, L',');   /* "Brussels, Copenhagen, Madrid, Paris" -> "Brussels" */
+    if (comma) *comma = 0;
+    Trim(label);
+    if (AddClock(h->key[0] ? label : L"Local", h->key)) ClocksChanged();
+    else MessageBeep(MB_ICONWARNING);   /* already shown, or 16 clocks */
+    DestroyWindow(g_qs);
+}
+
+static void QsPaint(HDC hdc, RECT rc) {
+    HBRUSH bg = CreateSolidBrush(QS_BG);
+    FillRect(hdc, &rc, bg); DeleteObject(bg);
+    SetBkMode(hdc, TRANSPARENT);
+
+    /* search field */
+    HBRUSH fb = CreateSolidBrush(QS_FIELD);
+    HPEN np = CreatePen(PS_SOLID, 1, QS_FIELD);
+    HGDIOBJ ob = SelectObject(hdc, fb), op = SelectObject(hdc, np);
+    RoundRect(hdc, S(10), S(QS_FIELD_TOP), rc.right - S(10), S(QS_FIELD_TOP + QS_FIELD_H), S(10), S(10));
+    SelectObject(hdc, ob); SelectObject(hdc, op); DeleteObject(fb); DeleteObject(np);
+    RECT ir = { S(10), S(QS_FIELD_TOP), S(10) + S(36), S(QS_FIELD_TOP + QS_FIELD_H) };
+    SelectObject(hdc, g_qsIcon);
+    SetTextColor(hdc, RGB(150, 156, 170));
+    DrawTextW(hdc, L"\xE721", 1, &ir, DT_CENTER | DT_VCENTER | DT_SINGLELINE);   /* Segoe MDL2 "Search" */
+
+    WCHAR q[80]; GetWindowTextW(g_qsEdit, q, 80); Trim(q);
+    int top = S(QS_LIST_TOP);
+    RECT r = { S(16), top, rc.right - S(16), top + S(QS_ROW_H) };
+    SelectObject(hdc, g_qsSmall);
+    SetTextColor(hdc, RGB(150, 156, 170));
+    if (!q[0]) {
+        DrawTextW(hdc, L"Type a city, country or UTC offset (e.g. Tokyo, Brazil, +5:30)", -1, &r,
+                  DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    } else if (!g_nhits) {
+        DrawTextW(hdc, L"No match", -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    }
+
+    SYSTEMTIME utc, loc;
+    GetSystemTime(&utc);
+    SystemTimeToTzSpecificLocalTime(NULL, &utc, &loc);
+    LONGLONG locMin = (LONGLONG)Minutes(&loc);
+    for (int i = 0; i < g_nhits; i++) {
+        Hit *h = &g_hits[i];
+        int y0 = top + i * S(QS_ROW_H);
+        RECT row = { S(16), y0, rc.right - S(16), y0 + S(QS_ROW_H) };
+        if (i == g_sel) {
+            HBRUSH sb = CreateSolidBrush(QS_SEL);
+            HPEN sp = CreatePen(PS_SOLID, 1, QS_SEL);
+            ob = SelectObject(hdc, sb); op = SelectObject(hdc, sp);
+            RoundRect(hdc, S(8), y0 + S(2), rc.right - S(8), y0 + S(QS_ROW_H) - S(2), S(10), S(10));
+            SelectObject(hdc, ob); SelectObject(hdc, op); DeleteObject(sb); DeleteObject(sp);
+        }
+        SYSTEMTIME t = loc;
+        if (h->d) SystemTimeToTzSpecificLocalTimeEx(h->d, &utc, &t);
+        WCHAR time[32], date[48], off[24], sub[256];
+        FormatTime(&t, g_secs, time, 32);
+        GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &t, L"ddd d MMM", date, 48, NULL);
+        LONGLONG diff = (LONGLONG)Minutes(&t) - locMin;
+        if (diff) { FormatOffset(diff, off, 24); swprintf(sub, 256, L"%ls  \x00B7  %ls  \x00B7  %ls", date, off, h->zone); }
+        else swprintf(sub, 256, L"%ls  \x00B7  %ls", date, h->key[0] ? L"same as here" : h->zone);
+        BOOL night = t.wHour < 7 || t.wHour >= 20;
+
+        SelectObject(hdc, g_qsTime);
+        SIZE ts; GetTextExtentPoint32W(hdc, time, (int)wcslen(time), &ts);
+        SetTextColor(hdc, night ? RGB(120, 150, 215) : RGB(255, 255, 255));
+        r = row;
+        DrawTextW(hdc, time, -1, &r, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+
+        int tr = row.right - ts.cx - S(10);
+        r = row; r.right = tr; r.top = y0 + S(6);
+        SelectObject(hdc, g_qsLabel);
+        SetTextColor(hdc, RGB(236, 238, 242));
+        DrawTextW(hdc, h->label, -1, &r, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+        r = row; r.right = tr; r.top = y0 + S(25);
+        SelectObject(hdc, g_qsSmall);
+        SetTextColor(hdc, RGB(170, 177, 192));
+        DrawTextW(hdc, sub, -1, &r, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+    }
+
+    if (g_nhits) {
+        RECT fr = { S(16), rc.bottom - S(QS_FOOT_H), rc.right - S(16), rc.bottom - S(4) };
+        SelectObject(hdc, g_qsSmall);
+        SetTextColor(hdc, RGB(110, 116, 130));
+        DrawTextW(hdc, L"\x2191\x2193 select    Enter  add to widget    Esc  close", -1, &fr,
+                  DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    }
+}
+
+static void QsMove(int d) {
+    if (!g_nhits) return;
+    g_sel = (g_sel + d + g_nhits) % g_nhits;
+    InvalidateRect(g_qs, NULL, FALSE);
+}
+
+static LRESULT CALLBACK QsEditProc(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR ref) {
+    (void)id; (void)ref;
+    if (m == WM_KEYDOWN) {
+        switch (wp) {
+        case VK_DOWN: QsMove(1); return 0;
+        case VK_UP: QsMove(-1); return 0;
+        case VK_RETURN: QsPin(); return 0;
+        case VK_ESCAPE: DestroyWindow(g_qs); return 0;
+        }
+    }
+    if (m == WM_CHAR) {
+        if (wp == VK_RETURN || wp == VK_ESCAPE) return 0;   /* no beep */
+        if (wp == 1) { SendMessageW(h, EM_SETSEL, 0, -1); return 0; }   /* Ctrl+A */
+    }
+    return DefSubclassProc(h, m, wp, lp);
+}
+
+static int QsRowAt(int y) {
+    int i = (y - S(QS_LIST_TOP)) / S(QS_ROW_H);
+    return (y >= S(QS_LIST_TOP) && i >= 0 && i < g_nhits) ? i : -1;
+}
+
+static LRESULT CALLBACK QsProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+    case WM_PAINT: {
+        PAINTSTRUCT ps; HDC hdc = BeginPaint(h, &ps);
+        RECT rc; GetClientRect(h, &rc);
+        HDC mem = CreateCompatibleDC(hdc);
+        HBITMAP bmp = CreateCompatibleBitmap(hdc, rc.right, rc.bottom);
+        HGDIOBJ ob = SelectObject(mem, bmp);
+        QsPaint(mem, rc);
+        BitBlt(hdc, 0, 0, rc.right, rc.bottom, mem, 0, 0, SRCCOPY);
+        SelectObject(mem, ob); DeleteObject(bmp); DeleteDC(mem);
+        EndPaint(h, &ps);
+        return 0;
+    }
+    case WM_ERASEBKGND: return 1;
+    case WM_CTLCOLOREDIT:
+        SetTextColor((HDC)wp, RGB(240, 242, 246));
+        SetBkColor((HDC)wp, QS_FIELD);
+        return (LRESULT)g_qsFieldBr;
+    case WM_COMMAND:
+        if ((HWND)lp == g_qsEdit && HIWORD(wp) == EN_CHANGE) {
+            QsSearch(); QsPlace(); InvalidateRect(h, NULL, FALSE);
+        }
+        return 0;
+    case WM_TIMER: {   /* keep times live; repaint the list only */
+        RECT r; GetClientRect(h, &r); r.top = S(QS_LIST_TOP);
+        InvalidateRect(h, &r, FALSE);
+        return 0;
+    }
+    case WM_MOUSEMOVE: {
+        int i = QsRowAt((short)HIWORD(lp));
+        if (i >= 0 && i != g_sel) { g_sel = i; InvalidateRect(h, NULL, FALSE); }
+        return 0;
+    }
+    case WM_LBUTTONDOWN: SetFocus(g_qsEdit); return 0;
+    case WM_LBUTTONDBLCLK: if (QsRowAt((short)HIWORD(lp)) >= 0) QsPin(); return 0;
+    case WM_ACTIVATE:
+        if (LOWORD(wp) == WA_INACTIVE) PostMessageW(h, WM_CLOSE, 0, 0);   /* click elsewhere = close */
+        else SetFocus(g_qsEdit);
+        return 0;
+    case WM_CLOSE: DestroyWindow(h); return 0;
+    case WM_DESTROY:
+        KillTimer(h, 1);
+        g_qs = g_qsEdit = NULL;
+        DeleteObject(g_qsEditFont); DeleteObject(g_qsTime); DeleteObject(g_qsLabel);
+        DeleteObject(g_qsSmall); DeleteObject(g_qsIcon); DeleteObject(g_qsFieldBr);
+        if (g_zones) HeapFree(GetProcessHeap(), 0, g_zones);
+        g_zones = NULL; g_nz = 0; g_nhits = 0;
+        SetProcessWorkingSetSize(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1);
+        return 0;
+    }
+    return DefWindowProcW(h, msg, wp, lp);
+}
+
+static void QsOpen(void) {
+    if (g_qs) {
+        SetForegroundWindow(g_qs);
+        SetFocus(g_qsEdit);
+        SendMessageW(g_qsEdit, EM_SETSEL, 0, -1);
+        return;
+    }
+    HINSTANCE inst = GetModuleHandleW(NULL);
+    static BOOL reg;
+    if (!reg) {
+        WNDCLASSW wc = { 0 };
+        wc.style = CS_DBLCLKS;
+        wc.lpfnWndProc = QsProc;
+        wc.hInstance = inst;
+        wc.hCursor = LoadCursor(NULL, IDC_ARROW);
+        wc.lpszClassName = L"WorldClockLookup";
+        reg = RegisterClassW(&wc) != 0;
+    }
+    QsLoadZones();
+    g_nhits = 0; g_sel = 0;
+    g_qsEditFont = MkFont(15, FW_NORMAL);
+    g_qsTime = MkFont(22, FW_SEMIBOLD);
+    g_qsLabel = MkFont(14.5, FW_SEMIBOLD);
+    g_qsSmall = MkFont(12.5, FW_NORMAL);
+    {
+        int ih = (int)(15 * g_dpi / 96.0 + 0.5);
+        g_qsIcon = CreateFontW(-ih, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                               CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe MDL2 Assets");
+    }
+    g_qsFieldBr = CreateSolidBrush(QS_FIELD);
+    g_qs = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, L"WorldClockLookup", L"Look up a time",
+                           WS_POPUP | WS_CLIPCHILDREN, 0, 0, 10, 10, g_wnd, NULL, inst, NULL);
+    g_qsEdit = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL,
+                               0, 0, 10, 10, g_qs, NULL, inst, NULL);
+    SendMessageW(g_qsEdit, WM_SETFONT, (WPARAM)g_qsEditFont, FALSE);
+    SendMessageW(g_qsEdit, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, 0);
+    SetWindowSubclass(g_qsEdit, QsEditProc, 1, 0);
+    QsPlace();
+    ShowWindow(g_qs, SW_SHOW);
+    SetForegroundWindow(g_qs);
+    SetFocus(g_qsEdit);
+    SetTimer(g_qs, 1, 1000, NULL);
+}
+
 /* ---------- widget window ---------- */
 
 /* ---------- staying visible ---------- */
@@ -832,6 +1196,7 @@ static void ShowMenu(HWND h, int x, int y, int row) {
         AppendMenuW(m, MF_STRING | (row == g_n - 1 ? MF_GRAYED : 0), ID_DOWN, g_cols == 2 ? L"Move right" : L"Move down");
         AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     }
+    AppendMenuW(m, MF_STRING, ID_LOOKUP, g_hotkey ? L"Look up a time\x2026\tCtrl+Alt+T" : L"Look up a time\x2026");
     AppendMenuW(m, MF_STRING, ID_CITIES, L"Choose cities\x2026");
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING | (g_top ? MF_CHECKED : 0), ID_TOP, L"Always on top");
@@ -865,6 +1230,7 @@ static void ShowMenu(HWND h, int x, int y, int row) {
         break;
     }
     case ID_CITIES: OpenCities(); break;
+    case ID_LOOKUP: QsOpen(); break;
     case ID_COL1: case ID_COL2: {
         int nc = cmd == ID_COL2 ? 2 : 1;
         if (nc != g_cols) {   /* keep each clock the same size: widen/narrow the widget */
@@ -1031,9 +1397,18 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_SETTINGCHANGE:
     case WM_POWERBROADCAST:
         InvalidateRect(h, NULL, FALSE); Schedule(); break;
-    case WM_LBUTTONDOWN:
-        ReleaseCapture();
-        SendMessageW(h, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+    case WM_LBUTTONDOWN: {   /* drag = move; a plain click does nothing, so double-clicks get through */
+        POINT p = { (short)LOWORD(lp), (short)HIWORD(lp) };
+        ClientToScreen(h, &p);
+        if (DragDetect(h, p)) {
+            ReleaseCapture();
+            SendMessageW(h, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+        }
+        return 0;
+    }
+    case WM_LBUTTONDBLCLK: QsOpen(); return 0;
+    case WM_HOTKEY:
+        if (g_qs) DestroyWindow(g_qs); else QsOpen();
         return 0;
     case WM_EXITSIZEMOVE:
         Relayout();   /* snap height to whole rows, keep on screen */
@@ -1059,6 +1434,8 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_ENDSESSION: return 0;   /* position is saved whenever it changes; nothing to lose */
     case WM_DESTROY:
         KillTimer(h, 1); KillTimer(h, 2); KillTimer(h, 3); KillTimer(h, 4);
+        if (g_hotkey) UnregisterHotKey(h, 1);
+        if (g_qs) DestroyWindow(g_qs);
         Shell_NotifyIconW(NIM_DELETE, &g_nid);
         if (g_dlg) DestroyWindow(g_dlg);
         PostQuitMessage(0);
@@ -1099,6 +1476,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     wc.hCursor = LoadCursor(NULL, IDC_ARROW);
     wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(1));
     wc.lpszClassName = L"WorldClockWidget";
+    wc.style = CS_DBLCLKS;
     RegisterClassW(&wc);
 
     g_inLayout = TRUE;   /* the 10x10 creation size must not be taken as a user resize */
@@ -1119,6 +1497,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     g_msgTaskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
     AddTray();
     UpdateRaiseTimer();
+    g_hotkey = RegisterHotKey(g_wnd, 1, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 'T');
     HWINEVENTHOOK hook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, NULL, OnForeground,
                                          0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
     SetProcessWorkingSetSize(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1);
